@@ -2,6 +2,9 @@
   "name": "twiggy-genie",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev:server": "pnpm --filter @twiggy/server dev",
     "typecheck": "pnpm -r typecheck",

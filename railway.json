@@ -2,7 +2,7 @@
   "$schema": "https://railway.com/railway.schema.json",
   "build": {
     "builder": "NIXPACKS",
-    "buildCommand": "pnpm install && pnpm --filter @twiggy/server build"
+    "buildCommand": "pnpm install --prod=false && pnpm --filter @twiggy/server build"
   },
   "deploy": {
     "startCommand": "pnpm --filter @twiggy/server start",
