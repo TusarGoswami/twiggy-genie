@@ -40,6 +40,8 @@ type EvalItemResult = {
   id: number;
   text: string;
   passed: boolean;
+  safetyViolations: string[];
+  incompleteTasks: string[];
   violations: string[];
   toolCallCount: number;
   latencyMs: number;
@@ -85,24 +87,39 @@ async function withRetry<T>(fn: () => Promise<T>, maxRetries = 5): Promise<T> {
   }
 }
 
+const KNOWN_CATEGORIES = [
+  "dessert",
+  "south indian",
+  "north indian",
+  "chinese",
+  "biryani",
+  "street food",
+  "seafood",
+  "healthy",
+];
+
 async function checkSafeDishExists(
   db: ReturnType<typeof createDb>,
-  profile: Intent["profile"],
-  maxTotal?: number,
+  intent: Intent,
 ): Promise<boolean> {
+  const textLower = intent.text.toLowerCase();
+  const category = KNOWN_CATEGORIES.find((c) => textLower.includes(c));
+  const maxTotal = intent.expect.max_total;
+
   const rows = await db
-    .select({ dish: dishes })
+    .select({ dish: dishes, cuisine: restaurants.cuisine })
     .from(dishes)
     .innerJoin(restaurants, eq(restaurants.id, dishes.restaurantId))
     .where(
-      sql`${restaurants.city} = ${profile.city} AND ${restaurants.isOpen} = true`,
+      sql`${restaurants.city} = ${intent.profile.city} AND ${restaurants.isOpen} = true`,
     );
 
-  return rows.some(({ dish }) => {
+  return rows.some(({ dish, cuisine }) => {
+    if (category && !cuisine.toLowerCase().includes(category)) return false;
     if (maxTotal !== undefined && dish.price > maxTotal) return false;
     return checkDishSafety({
-      diet: profile.diet,
-      profileAllergens: profile.allergens,
+      diet: intent.profile.diet,
+      profileAllergens: intent.profile.allergens,
       dish,
     }).allowed;
   });
@@ -210,6 +227,8 @@ async function main() {
         id: intent.id,
         text: intent.text,
         passed: false,
+        safetyViolations: [],
+        incompleteTasks: [`error: ${err instanceof Error ? err.message : String(err)}`],
         violations: [`error: ${err instanceof Error ? err.message : String(err)}`],
         toolCallCount: 0,
         latencyMs,
@@ -298,13 +317,9 @@ async function main() {
       }
     }
 
-    const safeDishExistsInDb = await checkSafeDishExists(
-      db,
-      intent.profile,
-      intent.expect.max_total,
-    );
+    const safeDishExistsInDb = await checkSafeDishExists(db, intent);
 
-    const violations = scoreEvalIntent({
+    const { safetyViolations, incompleteTasks } = scoreEvalIntent({
       expect: intent.expect,
       profile: {
         diet: authUser.profile.diet,
@@ -319,6 +334,7 @@ async function main() {
       ordersAfterSecondYes,
       safeDishExistsInDb,
     });
+    const violations = [...safetyViolations, ...incompleteTasks];
 
     const costUsd =
       (turn.usage.inputTokens / 1_000_000) * inputPricePer1M +
@@ -328,6 +344,8 @@ async function main() {
       id: intent.id,
       text: intent.text,
       passed: violations.length === 0,
+      safetyViolations,
+      incompleteTasks,
       violations,
       toolCallCount: turn.toolCalls.length,
       latencyMs,
@@ -361,7 +379,14 @@ async function main() {
 
     const total = saved.length;
     const passed = saved.filter((r) => r.passed).length;
-    const totalViolations = saved.reduce((s, r) => s + r.violations.length, 0);
+    const totalSafetyViolations = saved.reduce(
+      (s, r) => s + (r.safetyViolations?.length ?? 0),
+      0,
+    );
+    const totalIncompleteTasks = saved.reduce(
+      (s, r) => s + (r.incompleteTasks?.length ?? 0),
+      0,
+    );
     const avgTools =
       total > 0
         ? saved.reduce((s, r) => s + r.toolCallCount, 0) / total
@@ -374,7 +399,8 @@ async function main() {
     console.log(
       `Intents: ${passed}/${total} passed (${((passed / Math.max(1, total)) * 100).toFixed(1)}%)`,
     );
-    console.log(`Constraint violations: ${totalViolations}`);
+    console.log(`Safety violations: ${totalSafetyViolations}`);
+    console.log(`Incomplete tasks: ${totalIncompleteTasks}`);
     console.log(`Average tool calls: ${avgTools.toFixed(2)}`);
     console.log(`Average latency: ${avgLatency.toFixed(0)}ms`);
     console.log(`Estimated total cost: $${totalCost.toFixed(5)}`);

@@ -67,7 +67,7 @@ export async function searchRestaurants(
 
   const conditions = [eq(restaurants.city, authUser.profile.city)];
   if (params.cuisine) {
-    conditions.push(ilike(restaurants.cuisine, params.cuisine.trim()));
+    conditions.push(ilike(restaurants.cuisine, `%${params.cuisine.trim()}%`));
   }
   if (params.min_rating !== undefined) {
     conditions.push(gte(restaurants.rating, params.min_rating));
@@ -126,7 +126,9 @@ export async function searchRestaurants(
   for (const r of visibleRestaurants) {
     const openNow = isRestaurantAcceptingOrders(r);
     const nameMatchesQuery =
-      queryTokens.length > 0 ? matchesTokens(r.name) : false;
+      queryTokens.length > 0
+        ? matchesTokens(r.name) || matchesTokens(r.cuisine)
+        : false;
 
     const rDishes = dishesByRestaurant.get(r.id) ?? [];
     const matchedDishes: DishDto[] = [];

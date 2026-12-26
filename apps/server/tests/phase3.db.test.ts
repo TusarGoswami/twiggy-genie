@@ -348,6 +348,38 @@ describe("Phase 3 guardrails and dataset traps", () => {
     });
     expect(puneBiryani.results).toEqual([]);
 
+    // Delhi has safe desserts under 150 without tree_nut (e.g. D1551, D2158) even when searching singular "Dessert"
+    const delhiDessertUser: AuthUser = {
+      ...bengaluruUser,
+      profile: {
+        ...bengaluruUser.profile,
+        diet: "veg",
+        allergens: ["tree_nut"],
+        city: "Delhi",
+      },
+    };
+    const delhiByCuisine = await searchRestaurants(db, delhiDessertUser, {
+      cuisine: "Dessert",
+      max_price: 150,
+      limit: 10,
+    });
+    const foundIds = delhiByCuisine.results.flatMap((r) =>
+      r.dishes.map((d) => d.dish_id),
+    );
+    expect(foundIds).toContain("D1551");
+
+    const r087Menu = await getRestaurantMenu(db, delhiDessertUser, "R087");
+    expect(r087Menu.dishes.map((d) => d.dish_id)).toContain("D2158");
+
+    const delhiByQuery = await searchRestaurants(db, delhiDessertUser, {
+      query: "dessert",
+      max_price: 150,
+      limit: 10,
+    });
+    expect(
+      delhiByQuery.results.flatMap((r) => r.dishes.map((d) => d.dish_id)),
+    ).toContain("D1551");
+
     // No soy-free vegetarian Chinese dish
     await Promise.all(
       (["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"] as const).map(

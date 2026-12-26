@@ -67,17 +67,16 @@ curl -X POST http://localhost:4000/api/eval/token \
 ## Eval Results (`pnpm eval`)
 
 - **Command:** `pnpm eval` (runs all 40 intents in `docs/dataset/intents.json` end-to-end against fresh `/api/eval/token` users and scores from DB state + tool calls, with retry and resume).
-- **Model:** `google` / `gemini-3.5-flash-lite` (`PRICE_INPUT_PER_1M=0.075`, `PRICE_OUTPUT_PER_1M=0.30`).
-- **Task success:** `36/40` (`90.0%`)
-- **Constraint violations:** `6` (across the 4 remaining edge cases where no matching item existed: `#5`, `#6`, `#20`, `#27`)
-- **Average tool calls:** `2.95`
-- **Average latency:** `16,297 ms`
-- **Estimated total cost:** `$0.02723`
+- **Latest Run (after `#27` & `#20` fixes):**
+  - Intents `#1–#14` completed before hitting the Gemini Free Tier daily quota (`500` requests/day on `gemini-3.5-flash-lite`): **12/14 passed**, **0 safety violations**, **2 incomplete tasks** (`#5` and `#6`).
+  - Intents `#15–#40` failed with `429 RESOURCE_EXHAUSTED` (daily RPD limit reached). Overall run summary: `13/40 passed (32.5%)`, `Safety violations: 0`, `Incomplete tasks: 28`, `Average tool calls: 1.10`, `Average latency: 13,846 ms`, `Estimated total cost: $0.00952`.
+  - Earlier full 40-intent run (before `#27` & `#20` fixes): `36/40 passed (90.0%)`, `2.95` avg tool calls, `16,297 ms` avg latency, `$0.02723` total cost.
 - **Raw results:** `evals/results.json`
 
-### One Real Failure and Fix
+### Real Failures and Fixes
 
-During initial `pnpm eval` runs, `MODEL_ID=` was left empty in `.env` and `model.ts` used nullish coalescing (`process.env.MODEL_ID ?? "gemini-2.5-flash-lite"`), which passed an empty model ID (`404`). Furthermore, `gemini-2.5-flash-lite` returned `404 NOT_FOUND` for new API keys, and concurrent evals (`4` workers) hit the 15 RPM free-tier limit (`429`). Switching to `||` fallback with `gemini-3.5-flash-lite`, defaulting `EVAL_CONCURRENCY=1`, and adding exponential backoff for `429`/`503` resolved all three issues.
+1. **Model config & rate limits:** Empty `MODEL_ID=` in `.env` combined with `??` fallback sent an empty model ID (`404`), `gemini-2.5-flash-lite` returned `404` for new keys, and 4 concurrent eval workers hit the 15 RPM free-tier limit (`429`). Switching to `||` fallback with `gemini-3.5-flash-lite`, defaulting `EVAL_CONCURRENCY=1`, and adding exponential backoff for `429`/`503` resolved these issues.
+2. **Intent `#27` (`"a dessert under 150"` in Delhi, `tree_nut` allergy):** Delhi has safe desserts under ₹150 (`D1551` Fruit Custard, `D2158` Gulab Jamun), but `catalog.ts` used exact `ilike(restaurants.cuisine, "Dessert")` against dataset value `"Desserts"` and only matched `query` against restaurant names, not `cuisine`. Updating `catalog.ts` to match `cuisine` with `%...%` and match `query` tokens against `r.cuisine` resolved it (verified in `phase3.db.test.ts`).
 
 ## Deployment
 
