@@ -1,0 +1,16 @@
+{
+  "name": "twiggy-genie",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:server": "pnpm --filter @twiggy/server dev",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "db:push": "pnpm --filter @twiggy/server db:push",
+    "db:seed": "pnpm --filter @twiggy/server db:seed"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.2",
+    "vitest": "^3.1.1"
+  }
+}
