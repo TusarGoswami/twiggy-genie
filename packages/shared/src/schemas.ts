@@ -80,3 +80,35 @@ export const CreateApiTokenSchema = z.object({
   expiresInDays: z.number().int().min(1).max(365).default(30),
 });
 export type CreateApiTokenInput = z.infer<typeof CreateApiTokenSchema>;
+
+export const RestaurantIdSchema = z.string().regex(/^R\d{3}$/);
+export const DishIdSchema = z.string().regex(/^D\d{4}$/);
+
+export const SearchRestaurantsInputSchema = z.object({
+  query: z.string().max(100).optional(),
+  cuisine: z.string().optional(),
+  veg_only: z.boolean().optional(),
+  max_price: z.number().positive().optional(),
+  min_rating: z.number().min(0).max(5).optional(),
+  max_eta_minutes: z.number().positive().optional(),
+  min_spice_level: z.number().int().min(0).max(5).optional(),
+  exclude_allergens: z.array(AllergenSchema).optional(),
+  limit: z.number().int().min(1).max(20).default(5),
+});
+
+export const AddToCartInputSchema = z.object({
+  dish_id: DishIdSchema,
+  quantity: z.number().int().min(0).max(50).default(1),
+  mode: z.enum(["add", "set"]).default("add"),
+  replace_cart: z.boolean().default(false),
+  exclude_allergens: z.array(AllergenSchema).optional(),
+});
+
+export const PreviewOrderInputSchema = z.object({
+  max_total: z.number().positive().optional(),
+});
+
+export const PlaceOrderInputSchema = z.object({
+  confirmation_id: z.string().uuid(),
+  acknowledged_total: z.number().optional(),
+});

@@ -149,3 +149,21 @@ export const requireBearerAuth: MiddlewareHandler<AppEnv> = async (c, next) => {
   c.set("authUser", authUser);
   await next();
 };
+
+export const requireAuth: MiddlewareHandler<AppEnv> = async (c, next) => {
+  const authUser =
+    (await authenticateBearerToken(c)) ?? (await authenticateSessionCookie(c));
+  if (!authUser) {
+    return c.json(
+      {
+        error: {
+          code: "UNAUTHORIZED",
+          message: "Authentication required.",
+        },
+      },
+      401,
+    );
+  }
+  c.set("authUser", authUser);
+  await next();
+};

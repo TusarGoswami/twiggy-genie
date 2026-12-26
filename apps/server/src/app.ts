@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import type { Database } from "./db/index.js";
 import type { AppEnv } from "./auth/middleware.js";
 import { createAuthRoutes } from "./api/auth.js";
+import { createCommerceRoutes } from "./api/commerce.js";
 import { createProfileRoutes } from "./api/profile.js";
 import { createEvalRoutes } from "./api/eval.js";
 
@@ -30,6 +31,7 @@ export function createApp(options: AppOptions) {
       rateLimitWindowMs: options.evalRateLimitWindowMs,
     }),
   );
+  app.route("/api", createCommerceRoutes());
 
   return app;
 }
