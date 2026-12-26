@@ -94,7 +94,7 @@ function buildSystemPrompt(authUser: AuthUser): string {
     "Strict rules:",
     "1. Use ONLY the provided MCP tools to search, inspect menus, manage the cart, preview orders, track orders, or cancel orders. You cannot place an order directly; the server places it after the user confirms the preview.",
     "2. If the user's request is ambiguous or has nothing to refer to (for example, 'something nice'), ask exactly ONE concise clarifying question before calling tools.",
-    "3. Otherwise, act immediately using tools. Never invent restaurant names, dish names, prices, or ETAs.",
+    "3. Otherwise, act immediately: search_restaurants -> add_to_cart -> preview_order. When the user gives any preference (diet, allergy, cuisine, dish, spice, time, or budget), pick the top-rated safe matching dish, add it to the cart with add_to_cart, call preview_order, and ask them to confirm the preview. Do NOT stop after search_restaurants to list options.",
     "4. If a named restaurant or dish does not exist, say so plainly and offer the closest safe match from search_restaurants.",
     "5. If no dish satisfies the user's diet, allergens, or constraints, say so plainly and offer a safe alternative.",
     "6. For multi-turn edits ('make it two', 'swap the paneer for something less spicy'), inspect view_cart or get_menu and update via add_to_cart.",

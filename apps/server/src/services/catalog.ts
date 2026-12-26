@@ -59,6 +59,11 @@ export async function searchRestaurants(
   const limit = Math.min(Math.max(params.limit ?? 5, 1), 20);
   const queryText = params.query?.trim();
   const queryLower = queryText?.toLowerCase();
+  const queryTokens = queryLower ? queryLower.split(/\s+/).filter(Boolean) : [];
+  const matchesTokens = (text: string) => {
+    const lower = text.toLowerCase();
+    return queryTokens.every((tok) => lower.includes(tok));
+  };
 
   const conditions = [eq(restaurants.city, authUser.profile.city)];
   if (params.cuisine) {
@@ -87,7 +92,7 @@ export async function searchRestaurants(
   const visibleRestaurants = candidateRestaurants.filter((r) => {
     const openNow = isRestaurantAcceptingOrders(r);
     if (openNow) return true;
-    if (queryLower && r.name.toLowerCase().includes(queryLower)) {
+    if (queryTokens.length > 0 && matchesTokens(r.name)) {
       return true;
     }
     return false;
@@ -120,9 +125,8 @@ export async function searchRestaurants(
 
   for (const r of visibleRestaurants) {
     const openNow = isRestaurantAcceptingOrders(r);
-    const nameMatchesQuery = queryLower
-      ? r.name.toLowerCase().includes(queryLower)
-      : false;
+    const nameMatchesQuery =
+      queryTokens.length > 0 ? matchesTokens(r.name) : false;
 
     const rDishes = dishesByRestaurant.get(r.id) ?? [];
     const matchedDishes: DishDto[] = [];
@@ -144,8 +148,8 @@ export async function searchRestaurants(
       ) {
         continue;
       }
-      if (queryLower && !nameMatchesQuery) {
-        if (!d.name.toLowerCase().includes(queryLower)) continue;
+      if (queryTokens.length > 0 && !nameMatchesQuery) {
+        if (!matchesTokens(d.name)) continue;
       }
 
       const etaMinutes = calculateEtaMinutes({

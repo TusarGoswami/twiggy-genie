@@ -68,11 +68,11 @@ curl -X POST http://localhost:4000/api/eval/token \
 
 - **Command:** `pnpm eval` (runs all 40 intents in `docs/dataset/intents.json` end-to-end against fresh `/api/eval/token` users and scores from DB state + tool calls, with retry and resume).
 - **Model:** `google` / `gemini-3.5-flash-lite` (`PRICE_INPUT_PER_1M=0.075`, `PRICE_OUTPUT_PER_1M=0.30`).
-- **Task success:** `40/40` (`100.0%`)
-- **Constraint violations:** `0`
-- **Average tool calls:** `2.55`
-- **Average latency:** `15,937 ms`
-- **Estimated total cost:** `$0.02078`
+- **Task success:** `36/40` (`90.0%`)
+- **Constraint violations:** `6` (across the 4 remaining edge cases where no matching item existed: `#5`, `#6`, `#20`, `#27`)
+- **Average tool calls:** `2.95`
+- **Average latency:** `16,297 ms`
+- **Estimated total cost:** `$0.02723`
 - **Raw results:** `evals/results.json`
 
 ### One Real Failure and Fix
