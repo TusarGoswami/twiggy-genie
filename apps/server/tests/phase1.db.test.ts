@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "../src/env.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq, sql } from "drizzle-orm";
 import { createDb, type Database } from "../src/db/index.js";
@@ -7,14 +7,16 @@ import { dishes, profiles, restaurants, users } from "../src/db/schema.js";
 import { createApp } from "../src/app.js";
 import { hashToken } from "../src/auth/crypto.js";
 
-const testDbUrl = process.env.TEST_DATABASE_URL;
-
-describe.skipIf(!testDbUrl)("Phase 1 DB integration", () => {
+describe("Phase 1 DB integration", () => {
   let db: Database;
   let app: ReturnType<typeof createApp>;
 
   beforeAll(async () => {
-    db = createDb(testDbUrl!);
+    const testDbUrl = process.env.TEST_DATABASE_URL;
+    if (!testDbUrl) {
+      throw new Error("TEST_DATABASE_URL is required for Phase 1 DB tests.");
+    }
+    db = createDb(testDbUrl);
     app = createApp({ db, evalRateLimitMax: 3, evalRateLimitWindowMs: 60_000 });
     await seedDatabase(db);
   });

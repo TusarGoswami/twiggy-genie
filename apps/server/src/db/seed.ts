@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "../env.js";
 import { readFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -133,9 +133,12 @@ const isMain =
   resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
 if (isMain) {
-  const url = process.env.DATABASE_URL;
+  const url =
+    process.env.DB_TARGET === "test"
+      ? process.env.TEST_DATABASE_URL
+      : process.env.DATABASE_URL;
   if (!url) {
-    console.error("DATABASE_URL is required to run seed.");
+    console.error("Target database URL is required to run seed.");
     process.exit(1);
   }
   const db = createDb(url);

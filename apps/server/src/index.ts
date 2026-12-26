@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "./env.js";
 import { serve } from "@hono/node-server";
 import { getDb } from "./db/index.js";
 import { createApp } from "./app.js";

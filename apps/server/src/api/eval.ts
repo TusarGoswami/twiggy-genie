@@ -16,7 +16,7 @@ export function createEvalRoutes(options?: {
 
   const maxRequests =
     options?.rateLimitMax ??
-    Number(process.env.EVAL_RATE_LIMIT_MAX ?? 60);
+    Number(process.env.EVAL_RATE_LIMIT_MAX ?? 120);
   const windowMs =
     options?.rateLimitWindowMs ??
     Number(process.env.EVAL_RATE_LIMIT_WINDOW_MS ?? 60_000);

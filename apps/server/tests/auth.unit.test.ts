@@ -49,4 +49,16 @@ describe("rate limiter", () => {
     expect(r3.status).toBe(429);
     expect(r3.headers.get("retry-after")).toBeTruthy();
   });
+
+  it("allows at least 60 requests per minute by default when configured", async () => {
+    const app = new Hono();
+    const max = Number(process.env.EVAL_RATE_LIMIT_MAX ?? 120);
+    app.use("/eval", createRateLimiter({ maxRequests: max, windowMs: 60_000 }));
+    app.post("/eval", (c) => c.json({ ok: true }));
+
+    for (let i = 0; i < 60; i++) {
+      const res = await app.request("/eval", { method: "POST" });
+      expect(res.status).toBe(200);
+    }
+  });
 });
