@@ -105,6 +105,24 @@ export default function LoginPage() {
               Start your order
             </Link>
           </p>
+
+          <div className="mt-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] p-4">
+            <p className="caption-3 text-[var(--text-muted)]">Demo account</p>
+            <p className="caption-5 mt-1 font-mono text-[var(--text-secondary)]">
+              demo@twiggygenie.in · TwiggyDemo123
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setEmail("demo@twiggygenie.in");
+                setPassword("TwiggyDemo123");
+                setError(null);
+              }}
+              className="button-sm mt-3 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
+            >
+              Fill demo credentials
+            </button>
+          </div>
         </div>
       </main>
       <Footer />

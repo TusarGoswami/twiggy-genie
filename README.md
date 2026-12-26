@@ -12,6 +12,7 @@
 - **Web App (Vercel):** `https://twiggy-genie-orcin-delta.vercel.app`
 - **Backend & MCP Server (Railway):** `https://twiggy-genie-server-production-118cdf0b.up.railway.app`
 - **MCP Endpoint:** `https://twiggy-genie-server-production-118cdf0b.up.railway.app/mcp`
+- **Demo Login (`/login`):** `demo@twiggygenie.in` / `TwiggyDemo123` (also shown on `/login` with a one-click fill button)
 
 ## Highlights
 
