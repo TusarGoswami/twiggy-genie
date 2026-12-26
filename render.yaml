@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: twiggy-genie-server
+    runtime: node
+    plan: starter
+    buildCommand: pnpm install && pnpm --filter @twiggy/server build
+    startCommand: pnpm --filter @twiggy/server start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: MODEL_PROVIDER
+        value: google
+      - key: MODEL_ID
+        value: gemini-3.5-flash-lite
+      - key: MODEL_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: SIMULATOR_STAGE_SECONDS
+        value: "30"
+      - key: DELIVERY_SPEED_KMH
+        value: "20"
+      - key: ENFORCE_OPEN_HOURS
+        value: "false"
+      - key: EVAL_RATE_LIMIT_MAX
+        value: "120"
