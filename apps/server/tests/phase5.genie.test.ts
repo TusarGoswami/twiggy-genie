@@ -1,0 +1,148 @@
+import "../src/env.js";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { eq, sql } from "drizzle-orm";
+import { createDb, type Database } from "../src/db/index.js";
+import { dishes, orders, restaurants, users } from "../src/db/schema.js";
+import { createApp } from "../src/app.js";
+import { hashToken } from "../src/auth/crypto.js";
+import type { AuthUser } from "../src/auth/middleware.js";
+import { isExplicitConfirmation, runGenieTurn } from "../src/agent/genie.js";
+import { addToCart } from "../src/services/cart.js";
+import { previewOrder } from "../src/services/orders.js";
+import { getUsualSuggestions } from "../src/services/suggestions.js";
+
+describe("Phase 5 Genie confirmation gate and suggestions", () => {
+  let db: Database;
+  let app: ReturnType<typeof createApp>;
+  const createdUserIds: string[] = [];
+
+  beforeAll(() => {
+    const testDbUrl = process.env.TEST_DATABASE_URL;
+    if (!testDbUrl) {
+      throw new Error("TEST_DATABASE_URL is required for Phase 5 tests.");
+    }
+    db = createDb(testDbUrl);
+    app = createApp({ db, evalRateLimitMax: 120, evalRateLimitWindowMs: 60_000 });
+  });
+
+  afterAll(async () => {
+    for (const uid of createdUserIds) {
+      await db.delete(orders).where(eq(orders.userId, uid));
+      await db.delete(users).where(eq(users.id, uid));
+    }
+    await db.$pool.end();
+  });
+
+  it("detects explicit confirmation phrases without false positives", () => {
+    expect(isExplicitConfirmation("yes")).toBe(true);
+    expect(isExplicitConfirmation("Confirm!")).toBe(true);
+    expect(isExplicitConfirmation("go ahead")).toBe(true);
+    expect(isExplicitConfirmation("yes, also add a coke")).toBe(false);
+    expect(isExplicitConfirmation("make it two")).toBe(false);
+  });
+
+  it("places order only on explicit yes/Confirm and asks a second time above ₹2,000", async () => {
+    const res = await app.request("/api/eval/token", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        diet: "nonveg",
+        allergens: [],
+        city: "Bengaluru",
+      }),
+    });
+    const { token } = (await res.json()) as { token: string };
+
+    const [row] = await db
+      .execute<{
+        user_id: string;
+        lat: number;
+        lng: number;
+        address: string;
+      }>(
+        sql`SELECT p.user_id, p.lat, p.lng, p.address FROM profiles p JOIN api_tokens t ON t.user_id = p.user_id WHERE t.token_hash = ${hashToken(token)}`,
+      )
+      .then((r) => r.rows);
+
+    const userId = row!.user_id;
+    createdUserIds.push(userId);
+
+    const authUser: AuthUser = {
+      userId,
+      email: null,
+      profile: {
+        diet: "nonveg",
+        allergens: [],
+        city: "Bengaluru",
+        address: row!.address,
+        lat: row!.lat,
+        lng: row!.lng,
+        defaultBudget: null,
+      },
+    };
+
+    const [expensiveDish] = await db
+      .select({ id: dishes.id, price: dishes.price })
+      .from(dishes)
+      .innerJoin(restaurants, eq(restaurants.id, dishes.restaurantId))
+      .where(
+        sql`${restaurants.city} = 'Bengaluru' AND ${restaurants.isOpen} = true AND ${dishes.price} >= 250`,
+      )
+      .limit(1);
+
+    const qty = Math.ceil(2050 / expensiveDish!.price);
+    await addToCart(db, authUser, { dish_id: expensiveDish!.id, quantity: qty });
+    await previewOrder(db, authUser, {});
+
+    // First "yes" asks a second time because total > ₹2,000
+    const firstYes = await runGenieTurn({
+      db,
+      authUser,
+      message: "yes",
+    });
+    expect(firstYes.order).toBeNull();
+    expect(firstYes.reply).toContain("above ₹2,000");
+
+    // Second "yes" in the same session places the order via MCP
+    const secondYes = await runGenieTurn({
+      db,
+      authUser,
+      sessionId: firstYes.sessionId,
+      message: "yes",
+    });
+    expect(secondYes.order).not.toBeNull();
+    expect(secondYes.order?.status).toBe("PLACED");
+
+    // SSE order stream returns initial status event
+    const sseRes = await app.request(
+      `/api/orders/${secondYes.order!.order_id}/stream`,
+      { headers: { authorization: `Bearer ${token}` } },
+    );
+    expect(sseRes.status).toBe(200);
+    expect(sseRes.headers.get("content-type")).toContain("text/event-stream");
+    const reader = sseRes.body!.getReader();
+    const { value } = await reader.read();
+    const chunk = new TextDecoder().decode(value);
+    expect(chunk).toContain("PLACED");
+    await reader.cancel();
+
+    // "Your usual" suggestions return the ordered dish when safe, and filter it out if diet tightens
+    const usualAll = await getUsualSuggestions(db, authUser);
+    expect(usualAll.some((u) => u.dish_id === expensiveDish!.id)).toBe(true);
+
+    // If the dish is nonveg or not jain, tightening profile to jain filters it out
+    const [dishInfo] = await db
+      .select()
+      .from(dishes)
+      .where(eq(dishes.id, expensiveDish!.id));
+    if (!dishInfo!.jainFriendly) {
+      const strictSuggestions = await getUsualSuggestions(db, {
+        ...authUser,
+        profile: { ...authUser.profile, diet: "jain" },
+      });
+      expect(
+        strictSuggestions.some((u) => u.dish_id === expensiveDish!.id),
+      ).toBe(false);
+    }
+  });
+});
