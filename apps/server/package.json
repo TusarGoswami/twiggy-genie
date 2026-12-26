@@ -13,8 +13,12 @@
     "db:seed": "tsx src/db/seed.ts"
   },
   "dependencies": {
-    "@twiggy/shared": "workspace:*",
+    "@ai-sdk/google": "4.0.149",
+    "@ai-sdk/groq": "4.0.102",
     "@hono/node-server": "^1.14.0",
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "@twiggy/shared": "workspace:*",
+    "ai": "7.1.20",
     "argon2": "^0.43.0",
     "dotenv": "^16.4.7",
     "drizzle-orm": "^0.41.0",
