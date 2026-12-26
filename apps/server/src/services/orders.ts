@@ -1,5 +1,10 @@
 import { and, desc, eq, gt, inArray, isNull, ne } from "drizzle-orm";
-import type { OrderStatus } from "@twiggy/shared";
+import {
+  checkDishSafety,
+  validateConfirmation,
+  validatePreviewBudget,
+  type OrderStatus,
+} from "@twiggy/shared";
 import type { AuthUser } from "../auth/middleware.js";
 import type { Database } from "../db/index.js";
 import {
@@ -141,6 +146,9 @@ export async function previewOrder(
       name: dishes.name,
       price: dishes.price,
       prepMinutes: dishes.prepMinutes,
+      vegType: dishes.vegType,
+      jainFriendly: dishes.jainFriendly,
+      allergens: dishes.allergens,
     })
     .from(cartItems)
     .innerJoin(dishes, eq(dishes.id, cartItems.dishId))
@@ -155,6 +163,23 @@ export async function previewOrder(
     );
   }
 
+  for (const r of rows) {
+    const safety = checkDishSafety({
+      diet: authUser.profile.diet,
+      profileAllergens: authUser.profile.allergens,
+      extraAllergens: cart.extraAllergens ?? [],
+      dish: r,
+    });
+    if (!safety.allowed) {
+      throw new ServiceError(
+        safety.reason,
+        422,
+        safety.message,
+        "Remove the unsafe item from your cart before previewing.",
+      );
+    }
+  }
+
   const lines: Line[] = rows.map((r) => ({
     dishId: r.dishId,
     name: r.name,
@@ -164,11 +189,15 @@ export async function previewOrder(
 
   const total = lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0);
 
-  if (params.max_total !== undefined && total > params.max_total) {
+  const budgetCheck = validatePreviewBudget({
+    total,
+    maxTotal: params.max_total,
+  });
+  if (!budgetCheck.ok) {
     throw new ServiceError(
       "BUDGET_EXCEEDED",
       422,
-      `Cart total ₹${total} exceeds your budget of ₹${params.max_total}.`,
+      budgetCheck.message,
       "Remove or swap items to fit within your budget.",
     );
   }
@@ -236,45 +265,40 @@ export async function placeOrder(
       )
       .limit(1);
 
-    if (!preview) {
-      throw new ServiceError(
-        "CONFIRMATION_NOT_FOUND",
-        404,
-        "Confirmation ID was not found for your account.",
-        "Call preview_order to get a fresh confirmation ID.",
-      );
-    }
-
-    if (preview.usedAt !== null) {
-      throw new ServiceError(
-        "CONFIRMATION_ALREADY_USED",
-        409,
-        "This confirmation ID has already been used.",
-        "Call preview_order if you want to place a new order.",
-      );
-    }
-
-    if (preview.expiresAt <= now) {
-      throw new ServiceError(
-        "CONFIRMATION_EXPIRED",
-        422,
-        "This confirmation ID has expired.",
-        "Call preview_order to generate a new confirmation ID.",
-      );
-    }
-
     const [cart] = await tx
       .select()
       .from(carts)
       .where(eq(carts.userId, authUser.userId))
       .limit(1);
 
-    if (!cart || !cart.restaurantId || cart.version !== preview.cartVersion) {
+    const confirmationCheck = validateConfirmation({
+      preview: preview ?? null,
+      userId: authUser.userId,
+      cartVersion: cart?.version ?? -1,
+      now,
+      acknowledgedTotal: params.acknowledged_total,
+    });
+
+    if (!confirmationCheck.ok) {
+      const statusMap = {
+        CONFIRMATION_NOT_FOUND: 404,
+        CONFIRMATION_ALREADY_USED: 409,
+        CONFIRMATION_EXPIRED: 422,
+        CART_CHANGED: 409,
+        TOTAL_ACKNOWLEDGEMENT_REQUIRED: 422,
+      } as const;
       throw new ServiceError(
-        "CART_CHANGED",
-        409,
-        "Your cart changed after the preview was created.",
-        "Call preview_order again to confirm the updated cart.",
+        confirmationCheck.code,
+        statusMap[confirmationCheck.code],
+        confirmationCheck.message,
+      );
+    }
+
+    if (!cart || !cart.restaurantId) {
+      throw new ServiceError(
+        "EMPTY_CART",
+        400,
+        "Your cart is empty.",
       );
     }
 
@@ -292,16 +316,27 @@ export async function placeOrder(
       );
     }
 
-    if (
-      preview.total > 2000 &&
-      params.acknowledged_total !== preview.total
-    ) {
-      throw new ServiceError(
-        "TOTAL_ACKNOWLEDGEMENT_REQUIRED",
-        422,
-        `Orders above ₹2,000 require acknowledged_total equal to ₹${preview.total}.`,
-        `Ask the user to confirm the ₹${preview.total} total and pass acknowledged_total: ${preview.total}.`,
-      );
+    const cartDishRows = await tx
+      .select({ dish: dishes })
+      .from(cartItems)
+      .innerJoin(dishes, eq(dishes.id, cartItems.dishId))
+      .where(eq(cartItems.userId, authUser.userId));
+
+    for (const row of cartDishRows) {
+      const safety = checkDishSafety({
+        diet: authUser.profile.diet,
+        profileAllergens: authUser.profile.allergens,
+        extraAllergens: cart.extraAllergens ?? [],
+        dish: row.dish,
+      });
+      if (!safety.allowed) {
+        throw new ServiceError(
+          safety.reason,
+          422,
+          safety.message,
+          "Remove the unsafe item from your cart.",
+        );
+      }
     }
 
     const [claimed] = await tx
@@ -309,7 +344,7 @@ export async function placeOrder(
       .set({ usedAt: now })
       .where(
         and(
-          eq(previews.id, preview.id),
+          eq(previews.id, preview!.id),
           eq(previews.userId, authUser.userId),
           isNull(previews.usedAt),
         ),
@@ -329,9 +364,9 @@ export async function placeOrder(
       .values({
         userId: authUser.userId,
         restaurantId: cart.restaurantId,
-        previewId: preview.id,
-        items: preview.items,
-        total: preview.total,
+        previewId: preview!.id,
+        items: preview!.items,
+        total: preview!.total,
         address: authUser.profile.address,
         status: "PLACED",
         placedAt: now,

@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import { checkDishSafety } from "@twiggy/shared";
 import type { AuthUser } from "../auth/middleware.js";
 import type { Database } from "../db/index.js";
 import { cartItems, carts, dishes, restaurants } from "../db/schema.js";
@@ -165,6 +166,23 @@ export async function addToCart(
     const currentQty = existingItemRows[0]?.quantity ?? 0;
     const nextQty = mode === "set" ? quantity : currentQty + quantity;
 
+    if (nextQty > 0) {
+      const safety = checkDishSafety({
+        diet: authUser.profile.diet,
+        profileAllergens: authUser.profile.allergens,
+        extraAllergens: mergedAllergens,
+        dish: found.dish,
+      });
+      if (!safety.allowed) {
+        throw new ServiceError(
+          safety.reason,
+          422,
+          safety.message,
+          "Choose a dish that matches your diet and allergen restrictions.",
+        );
+      }
+    }
+
     if (nextQty > 50) {
       throw new ServiceError(
         "MAX_QUANTITY_EXCEEDED",
@@ -198,6 +216,33 @@ export async function addToCart(
         dishId: found.dish.id,
         quantity: nextQty,
       });
+    }
+
+    if (params.exclude_allergens && params.exclude_allergens.length > 0) {
+      const existingWithDishes = await tx
+        .select({ dish: dishes })
+        .from(cartItems)
+        .innerJoin(dishes, eq(dishes.id, cartItems.dishId))
+        .where(eq(cartItems.userId, authUser.userId));
+
+      for (const row of existingWithDishes) {
+        const itemSafety = checkDishSafety({
+          diet: authUser.profile.diet,
+          profileAllergens: authUser.profile.allergens,
+          extraAllergens: mergedAllergens,
+          dish: row.dish,
+        });
+        if (!itemSafety.allowed) {
+          await tx
+            .delete(cartItems)
+            .where(
+              and(
+                eq(cartItems.userId, authUser.userId),
+                eq(cartItems.dishId, row.dish.id),
+              ),
+            );
+        }
+      }
     }
 
     const remaining = await tx

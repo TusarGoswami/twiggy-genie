@@ -1,9 +1,22 @@
 import { and, desc, eq, gte, ilike, inArray } from "drizzle-orm";
+import { checkDishSafety } from "@twiggy/shared";
 import type { AuthUser } from "../auth/middleware.js";
 import type { Database } from "../db/index.js";
-import { dishes, restaurants } from "../db/schema.js";
+import { carts, dishes, restaurants } from "../db/schema.js";
 import { calculateEtaMinutes, isRestaurantAcceptingOrders } from "./eta.js";
 import { ServiceError } from "./errors.js";
+
+async function getCartExtraAllergens(
+  db: Database,
+  userId: string,
+): Promise<string[]> {
+  const [cart] = await db
+    .select({ extraAllergens: carts.extraAllergens })
+    .from(carts)
+    .where(eq(carts.userId, userId))
+    .limit(1);
+  return cart?.extraAllergens ?? [];
+}
 
 export type DishDto = {
   dish_id: string;
@@ -91,7 +104,11 @@ export async function searchRestaurants(
     .where(inArray(dishes.restaurantId, restaurantIds))
     .orderBy(desc(dishes.rating));
 
-  const excludedAllergens = new Set(params.exclude_allergens ?? []);
+  const cartExtraAllergens = await getCartExtraAllergens(db, authUser.userId);
+  const extraAllergens = Array.from(
+    new Set([...cartExtraAllergens, ...(params.exclude_allergens ?? [])]),
+  );
+
   const dishesByRestaurant = new Map<string, (typeof allDishes)[number][]>();
   for (const d of allDishes) {
     const list = dishesByRestaurant.get(d.restaurantId) ?? [];
@@ -111,17 +128,19 @@ export async function searchRestaurants(
     const matchedDishes: DishDto[] = [];
 
     for (const d of rDishes) {
+      const safety = checkDishSafety({
+        diet: authUser.profile.diet,
+        profileAllergens: authUser.profile.allergens,
+        extraAllergens,
+        dish: d,
+      });
+      if (!safety.allowed) continue;
+
       if (params.veg_only && d.vegType !== "veg") continue;
       if (params.max_price !== undefined && d.price > params.max_price) continue;
       if (
         params.min_spice_level !== undefined &&
         d.spiceLevel < params.min_spice_level
-      ) {
-        continue;
-      }
-      if (
-        excludedAllergens.size > 0 &&
-        d.allergens.some((a) => excludedAllergens.has(a))
       ) {
         continue;
       }
@@ -212,29 +231,46 @@ export async function getRestaurantMenu(
     );
   }
 
+  const cartExtraAllergens = await getCartExtraAllergens(db, authUser.userId);
   const rDishes = await db
     .select()
     .from(dishes)
     .where(eq(dishes.restaurantId, restaurantId))
     .orderBy(desc(dishes.rating));
 
-  const mapped: DishDto[] = rDishes.map((d) => ({
-    dish_id: d.id,
-    name: d.name,
-    price: d.price,
-    veg_type: d.vegType,
-    jain_friendly: d.jainFriendly,
-    spice_level: d.spiceLevel,
-    allergens: d.allergens,
-    rating: d.rating,
-    eta_minutes: calculateEtaMinutes({
-      prepMinutes: d.prepMinutes,
-      userLat: authUser.profile.lat,
-      userLng: authUser.profile.lng,
-      restaurantLat: r.lat,
-      restaurantLng: r.lng,
-    }),
-  }));
+  let hiddenUnsafeCount = 0;
+  const safeDishes: DishDto[] = [];
+
+  for (const d of rDishes) {
+    const safety = checkDishSafety({
+      diet: authUser.profile.diet,
+      profileAllergens: authUser.profile.allergens,
+      extraAllergens: cartExtraAllergens,
+      dish: d,
+    });
+    if (!safety.allowed) {
+      hiddenUnsafeCount += 1;
+      continue;
+    }
+
+    safeDishes.push({
+      dish_id: d.id,
+      name: d.name,
+      price: d.price,
+      veg_type: d.vegType,
+      jain_friendly: d.jainFriendly,
+      spice_level: d.spiceLevel,
+      allergens: d.allergens,
+      rating: d.rating,
+      eta_minutes: calculateEtaMinutes({
+        prepMinutes: d.prepMinutes,
+        userLat: authUser.profile.lat,
+        userLng: authUser.profile.lng,
+        restaurantLat: r.lat,
+        restaurantLng: r.lng,
+      }),
+    });
+  }
 
   return {
     restaurant: {
@@ -245,7 +281,7 @@ export async function getRestaurantMenu(
       price_band: r.priceBand,
       is_open: isRestaurantAcceptingOrders(r),
     },
-    dishes: mapped,
-    hidden_unsafe_count: 0,
+    dishes: safeDishes,
+    hidden_unsafe_count: hiddenUnsafeCount,
   };
 }
