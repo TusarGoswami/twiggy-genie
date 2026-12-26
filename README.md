@@ -7,6 +7,12 @@
 
 ---
 
+## Live Deployment
+
+- **Web App (Vercel):** `https://twiggy-genie-orcin-delta.vercel.app`
+- **Backend & MCP Server (Railway):** `https://twiggy-genie-server-production-118cdf0b.up.railway.app`
+- **MCP Endpoint:** `https://twiggy-genie-server-production-118cdf0b.up.railway.app/mcp`
+
 ## Highlights
 
 - **Code-Enforced Safety (`packages/shared/src/policy`):** Veg, Jain, Eggetarian, Non-Veg, profile allergens, and chat-stated allergies are checked in the shared service layer across search, menu, cart, preview, and order placement.
