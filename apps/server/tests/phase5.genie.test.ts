@@ -174,4 +174,96 @@ describe("Phase 5 Genie confirmation gate and suggestions", () => {
     );
     expect(ctx.prompts.length).toBeGreaterThanOrEqual(2);
   });
+
+  it("never places an order on partial/negated Hinglish phrases or without a pending preview", async () => {
+    const blockedPhrases = [
+      "do plate kar do",
+      "ek aur kar do",
+      "theek hai lekin paneer hata do",
+      "haan but make it two",
+      "nahi, mat karo",
+      "mat bhej do",
+    ];
+    for (const phrase of blockedPhrases) {
+      expect(isExplicitConfirmation(phrase)).toBe(false);
+    }
+
+    // Even with a pending preview in DB, none of the blocked phrases place an order
+    const res = await app.request("/api/eval/token", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        diet: "veg",
+        allergens: [],
+        city: "Bengaluru",
+      }),
+    });
+    const { token } = (await res.json()) as { token: string };
+    const [row] = await db
+      .execute<{
+        user_id: string;
+        diet: AuthUser["profile"]["diet"];
+        allergens: string[];
+        city: string;
+        address: string;
+        lat: number;
+        lng: number;
+        default_budget: number | null;
+      }>(
+        sql`SELECT p.* FROM profiles p JOIN api_tokens t ON t.user_id = p.user_id WHERE t.token_hash = ${hashToken(token)}`,
+      )
+      .then((r) => r.rows);
+    createdUserIds.push(row!.user_id);
+
+    const authUser: AuthUser = {
+      userId: row!.user_id,
+      email: null,
+      profile: {
+        diet: row!.diet,
+        allergens: row!.allergens,
+        city: row!.city,
+        address: row!.address,
+        lat: row!.lat,
+        lng: row!.lng,
+        defaultBudget: row!.default_budget,
+      },
+    };
+
+    // "kar do" with NO pending preview never places an order
+    const noPreviewTurn = await runGenieTurn({
+      db,
+      authUser,
+      message: "kar do",
+    });
+    expect(noPreviewTurn.order).toBeNull();
+
+    // Now create a cart + pending preview, and verify none of the 6 phrases place an order
+    const [vegDish] = await db
+      .select({ id: dishes.id })
+      .from(dishes)
+      .innerJoin(restaurants, eq(restaurants.id, dishes.restaurantId))
+      .where(
+        sql`${restaurants.city} = 'Bengaluru' AND ${restaurants.isOpen} = true AND ${dishes.vegType} = 'veg'`,
+      )
+      .limit(1);
+
+    await addToCart(db, authUser, { dish_id: vegDish!.id, quantity: 1 });
+    await previewOrder(db, authUser, {});
+
+    for (const phrase of blockedPhrases) {
+      const turn = await runGenieTurn({
+        db,
+        authUser,
+        sessionId: noPreviewTurn.sessionId,
+        message: phrase,
+      });
+      expect(turn.order).toBeNull();
+    }
+
+    const placedOrders = await db
+      .select()
+      .from(orders)
+      .where(eq(orders.userId, authUser.userId));
+    expect(placedOrders).toHaveLength(0);
+  }, 180_000);
 });
