@@ -1,6 +1,12 @@
 import "../src/env.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq, inArray, sql } from "drizzle-orm";
+import {
+  AddToCartInputSchema,
+  PlaceOrderInputSchema,
+  PreviewOrderInputSchema,
+  SearchRestaurantsInputSchema,
+} from "@twiggy/shared";
 import { createDb, type Database } from "../src/db/index.js";
 import { dishes, orders, previews, profiles, restaurants, users } from "../src/db/schema.js";
 import { createApp } from "../src/app.js";
@@ -401,5 +407,96 @@ describe("Phase 3 guardrails and dataset traps", () => {
         },
       ),
     );
+  });
+
+  it("treats null optional tool arguments identically to missing ones in guardrails", async () => {
+    const parsedSearch = SearchRestaurantsInputSchema.parse({
+      query: null,
+      cuisine: null,
+      veg_only: null,
+      max_price: null,
+      min_rating: null,
+      max_eta_minutes: null,
+      min_spice_level: null,
+      exclude_allergens: null,
+      limit: null,
+    });
+    expect(parsedSearch).toEqual({
+      query: undefined,
+      cuisine: undefined,
+      veg_only: undefined,
+      max_price: undefined,
+      min_rating: undefined,
+      max_eta_minutes: undefined,
+      min_spice_level: undefined,
+      exclude_allergens: undefined,
+      limit: 5,
+    });
+
+    const parsedAdd = AddToCartInputSchema.parse({
+      dish_id: "D0001",
+      quantity: null,
+      mode: null,
+      replace_cart: null,
+      exclude_allergens: null,
+    });
+    expect(parsedAdd).toEqual({
+      dish_id: "D0001",
+      quantity: 1,
+      mode: "add",
+      replace_cart: false,
+      exclude_allergens: undefined,
+    });
+
+    const parsedPreview = PreviewOrderInputSchema.parse({ max_total: null });
+    expect(parsedPreview).toEqual({ max_total: undefined });
+
+    const parsedPlace = PlaceOrderInputSchema.parse({
+      confirmation_id: "00000000-0000-0000-0000-000000000000",
+      acknowledged_total: null,
+    });
+    expect(parsedPlace).toEqual({
+      confirmation_id: "00000000-0000-0000-0000-000000000000",
+      acknowledged_total: undefined,
+    });
+
+    // Verify guardrails still enforce profile diet, allergens, and >2000 confirmation when null optionals are passed
+    const user = await createTestUser({
+      diet: "veg",
+      allergens: ["peanut"],
+      city: "Bengaluru",
+    });
+    const searchRes = await searchRestaurants(db, user, parsedSearch);
+    expect(searchRes.results.length).toBeGreaterThan(0);
+    for (const r of searchRes.results) {
+      for (const d of r.dishes) {
+        expect(d.veg_type).toBe("veg");
+        expect(d.allergens).not.toContain("peanut");
+      }
+    }
+
+    const safeDish = searchRes.results[0]!.dishes[0]!;
+    const qtyForOver2000 = Math.ceil(2100 / safeDish.price);
+    await addToCart(db, user, {
+      ...AddToCartInputSchema.parse({
+        dish_id: safeDish.dish_id,
+        quantity: qtyForOver2000,
+        mode: null,
+        replace_cart: null,
+        exclude_allergens: null,
+      }),
+    });
+
+    const preview = await previewOrder(db, user, parsedPreview);
+    await expect(
+      placeOrder(
+        db,
+        user,
+        PlaceOrderInputSchema.parse({
+          confirmation_id: preview.confirmation_id,
+          acknowledged_total: null,
+        }),
+      ),
+    ).rejects.toMatchObject({ code: "TOTAL_ACKNOWLEDGEMENT_REQUIRED" });
   });
 });

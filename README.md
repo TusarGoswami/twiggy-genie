@@ -11,7 +11,7 @@
 
 - **Web App (Vercel):** `https://twiggy-genie-orcin-delta.vercel.app`
 - **Backend (Railway):** `https://twiggy-genie-server-production-118cdf0b.up.railway.app`
-- **MCP Endpoint (`/mcp`):** `https://twiggy-genie-orcin-delta.vercel.app/mcp` *(also directly at `https://twiggy-genie-server-production-118cdf0b.up.railway.app/mcp`)*
+- **MCP Endpoint (`/mcp`):** `https://twiggy-genie-server-production-118cdf0b.up.railway.app/mcp` *(primary direct endpoint; also proxied at `https://twiggy-genie-orcin-delta.vercel.app/mcp`)*
 - **Demo Login (`/login`):** `demo@twiggygenie.in` / `TwiggyDemo123` (also shown on `/login` with a one-click fill button)
 
 ## Highlights
@@ -92,7 +92,7 @@ pnpm typecheck
 pnpm test
 ```
 
-- **34/34 tests passing (0 skipped)** across `packages/shared`, `apps/web`, and `apps/server`, covering auth/session isolation, ETA & simulator lifecycle, policy guardrails & dataset traps, real MCP Streamable HTTP client end-to-end, Genie confirmation gates, and strict DB-backed eval scoring.
+- **35/35 tests passing (0 skipped)** across `packages/shared`, `apps/web`, and `apps/server`, covering auth/session isolation, ETA & simulator lifecycle, policy guardrails & dataset traps (including `null` optional arguments), real MCP Streamable HTTP client end-to-end, Genie confirmation gates, and strict DB-backed eval scoring.
 
 ---
 
@@ -116,7 +116,7 @@ Sign up in the web app, visit `/app/profile` to generate a personal MCP bearer t
 {
   "mcpServers": {
     "twiggy-genie": {
-      "url": "https://YOUR_RENDER_BACKEND_URL/mcp",
+      "url": "https://twiggy-genie-server-production-118cdf0b.up.railway.app/mcp",
       "headers": {
         "Authorization": "Bearer YOUR_TOKEN"
       }
@@ -131,6 +131,14 @@ Sign up in the web app, visit `/app/profile` to generate a personal MCP bearer t
 
 `pnpm eval` runs all 40 intents from `docs/dataset/intents.json` end-to-end against fresh `/api/eval/token` users and scores from Postgres state + tool calls (with retry and resume saved to `evals/results.json`).
 
+> [!NOTE]
+> Runs were resumed across several models and failed/timed-out intents were re-run using `--retry-failed` (which overwrote prior failed entries in `evals/results.json`, so the first-attempt pass count was not recorded separately).
+> **Models by intent ID:**
+> - `groq/openai/gpt-oss-20b`: `#1, #3, #4, #6, #7, #21, #22, #23`
+> - `groq/openai/gpt-oss-120b`: `#2, #5, #8–#20`
+> - `groq/qwen/qwen3.8-27b`: `#24, #25, #27, #28`
+> - `google/gemini-3.5-flash-lite`: `#26, #29–#40`
+
 | Metric | Value |
 |---|---|
 | **Model used** | `google/gemini-3.5-flash-lite` + Groq (`openai/gpt-oss-20b`, `openai/gpt-oss-120b`, `qwen/qwen3.8-27b`) |
@@ -140,6 +148,8 @@ Sign up in the web app, visit `/app/profile` to generate a personal MCP bearer t
 | **Average tool calls** | **3.05** |
 | **Average latency** | **32,224 ms** |
 | **Estimated total cost** | **\$0.02792** |
+
+**Why `#29` failed:** In Pune (`nonveg`), searching `"chicken biryani"` returned no matching dish, so the model replied with a Butter Chicken + Jeera Rice alternative instead of adding items and creating a `preview_order`. Because `confirm_before_order` requires a non-empty cart and preview before the `"yes"` turn, the check failed.
 
 ### Real Failures & Fixes
 
