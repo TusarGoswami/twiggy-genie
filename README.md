@@ -132,7 +132,7 @@ Sign up in the web app, visit `/app/profile` to generate a personal MCP bearer t
 `pnpm eval` runs all 40 intents from `docs/dataset/intents.json` end-to-end against fresh `/api/eval/token` users and scores from Postgres state + tool calls (with retry and resume saved to `evals/results.json`).
 
 > [!NOTE]
-> Runs were resumed across several models and failed/timed-out intents were re-run using `--retry-failed` (which overwrote prior failed entries in `evals/results.json`, so the first-attempt pass count was not recorded separately).
+> These eval numbers were measured at commit `2080205`, before the Hinglish, voice, and time/weather suggestion changes. Runs were resumed across several models and failed/timed-out intents were re-run using `--retry-failed` (which overwrote prior failed entries in `evals/results.json`, so the first-attempt pass count was not recorded separately).
 > **Models by intent ID:**
 > - `groq/openai/gpt-oss-20b`: `#1, #3, #4, #6, #7, #21, #22, #23`
 > - `groq/openai/gpt-oss-120b`: `#2, #5, #8–#20`
