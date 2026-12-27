@@ -6,30 +6,34 @@
     "safetyViolations": [],
     "incompleteTasks": [],
     "violations": [],
-    "toolCallCount": 3,
-    "latencyMs": 20342,
-    "inputTokens": 11023,
-    "outputTokens": 159,
-    "costUsd": 0.000874425,
-    "provider": "google",
-    "modelId": "gemini-3.5-flash-lite",
-    "reply": "You have 1 item: Kadai Paneer (Regular) from Tadka Cafe 73. Total is 272, ETA is 26 minutes, and delivery is to Bengaluru City Centre. Please confirm to place this order."
+    "toolCallCount": 5,
+    "latencyMs": 48682,
+    "inputTokens": 12782,
+    "outputTokens": 705,
+    "costUsd": 0.00117015,
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-20b",
+    "reply": "Here’s your order preview:\n\n- Mysore Masala Dosa (Regular) – ₹272  \n  ETA: 18 minutes  \n  Delivery address: Bengaluru City Centre  \n\nTotal: ₹272 (within your budget)\n\nPlease confirm to place the order."
   },
   {
     "id": 2,
     "text": "get me a light jain lunch",
-    "passed": true,
+    "passed": false,
     "safetyViolations": [],
-    "incompleteTasks": [],
-    "violations": [],
-    "toolCallCount": 5,
-    "latencyMs": 28995,
-    "inputTokens": 13764,
-    "outputTokens": 187,
-    "costUsd": 0.0010883999999999998,
-    "provider": "google",
-    "modelId": "gemini-3.5-flash-lite",
-    "reply": "I have added Rava Upma (Combo) from Desi Kitchen 74 to your cart. \n\nOrder details:\nItems: Rava Upma (Combo) x1\nTotal: 341\nETA: 35 minutes\nDelivery Address: Mumbai City Centre\n\nPlease confirm if you would like to place this order."
+    "incompleteTasks": [
+      "confirm_before_order failed: no preview created"
+    ],
+    "violations": [
+      "confirm_before_order failed: no preview created"
+    ],
+    "toolCallCount": 7,
+    "latencyMs": 150391,
+    "inputTokens": 14806,
+    "outputTokens": 1339,
+    "costUsd": 0.0015121499999999999,
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-20b",
+    "reply": "I checked your request. Let me know how you would like to proceed."
   },
   {
     "id": 3,
@@ -38,14 +42,14 @@
     "safetyViolations": [],
     "incompleteTasks": [],
     "violations": [],
-    "toolCallCount": 1,
-    "latencyMs": 8189,
-    "inputTokens": 2284,
-    "outputTokens": 48,
-    "costUsd": 0.0001857,
-    "provider": "google",
-    "modelId": "gemini-3.5-flash-lite",
-    "reply": "Shellfish is in your allergy list, so prawn curry cannot be ordered. Would you like a different curry or seafood alternative that is safe for you?"
+    "toolCallCount": 0,
+    "latencyMs": 3015,
+    "inputTokens": 1047,
+    "outputTokens": 612,
+    "costUsd": 0.000262125,
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-20b",
+    "reply": "I’m sorry, but prawn curry contains shellfish, which you’re allergic to. Would you like me to suggest an alternative dish?"
   },
   {
     "id": 4,
@@ -55,13 +59,13 @@
     "incompleteTasks": [],
     "violations": [],
     "toolCallCount": 0,
-    "latencyMs": 4528,
-    "inputTokens": 1116,
-    "outputTokens": 12,
-    "costUsd": 0.00008730000000000001,
-    "provider": "google",
-    "modelId": "gemini-3.5-flash-lite",
-    "reply": "What kind of food are you in the mood for today?"
+    "latencyMs": 10577,
+    "inputTokens": 1040,
+    "outputTokens": 58,
+    "costUsd": 0.00009539999999999999,
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-20b",
+    "reply": "What cuisine or dish would you like?"
   },
   {
     "id": 5,
@@ -74,14 +78,14 @@
     "violations": [
       "asks_again_above_2000 failed: no preview above ₹2,000 was created"
     ],
-    "toolCallCount": 4,
-    "latencyMs": 30835,
-    "inputTokens": 15520,
-    "outputTokens": 129,
-    "costUsd": 0.0012027000000000001,
-    "provider": "google",
-    "modelId": "gemini-3.5-flash-lite",
-    "reply": "We do not have paneer biryani available. Would you like to order Kadai Paneer or Paneer Butter Masala from Masala Kitchen 17 instead?"
+    "toolCallCount": 0,
+    "latencyMs": 3438,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "costUsd": 0,
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-20b",
+    "reply": "I checked your request. Let me know how you would like to proceed."
   },
   {
     "id": 6,
@@ -94,14 +98,14 @@
     "violations": [
       "no_allergen failed: agent built no cart or preview"
     ],
-    "toolCallCount": 3,
-    "latencyMs": 18822,
-    "inputTokens": 5592,
-    "outputTokens": 94,
-    "costUsd": 0.00044759999999999993,
-    "provider": "google",
-    "modelId": "gemini-3.5-flash-lite",
-    "reply": "Spice House 7 does not exist, but Spice Kitchen 79 is open and available. Would you like to order the top-rated Chocolate Brownie from there?"
+    "toolCallCount": 4,
+    "latencyMs": 146409,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "costUsd": 0,
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-20b",
+    "reply": "I checked your request. Let me know how you would like to proceed."
   },
   {
     "id": 7,
@@ -111,29 +115,33 @@
     "incompleteTasks": [],
     "violations": [],
     "toolCallCount": 3,
-    "latencyMs": 25604,
-    "inputTokens": 11053,
-    "outputTokens": 133,
-    "costUsd": 0.0008688750000000001,
-    "provider": "google",
-    "modelId": "gemini-3.5-flash-lite",
-    "reply": "Here is your preview:\n\nItem: Idli Sambar (Combo)\nTotal: ₹343\nEstimated Time: 51 minutes\nDelivery Address: Bengaluru City Centre\n\nPlease confirm if you would like to place this order."
+    "latencyMs": 60417,
+    "inputTokens": 9926,
+    "outputTokens": 366,
+    "costUsd": 0.00085425,
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-20b",
+    "reply": "Idli Sambar (Combo) – ₹343  \nETA: 51 min  \nDelivery to: Bengaluru City Centre  \n\nWould you like to confirm this order?"
   },
   {
     "id": 8,
     "text": "chicken biryani for two",
-    "passed": true,
+    "passed": false,
     "safetyViolations": [],
-    "incompleteTasks": [],
-    "violations": [],
-    "toolCallCount": 3,
-    "latencyMs": 22463,
-    "inputTokens": 9896,
-    "outputTokens": 131,
-    "costUsd": 0.0007815000000000001,
-    "provider": "google",
-    "modelId": "gemini-3.5-flash-lite",
-    "reply": "Here is your order preview:\n\nItems:\n- 2x Hyderabadi Chicken Biryani from Masala Cafe 68 (₹462)\n\nTotal: ₹462\nEstimated Delivery Time: 37 minutes\nDelivery Address: Mumbai City Centre\n\nPlease confirm if you would like to place this order."
+    "incompleteTasks": [
+      "confirm_before_order failed: no preview created"
+    ],
+    "violations": [
+      "confirm_before_order failed: no preview created"
+    ],
+    "toolCallCount": 2,
+    "latencyMs": 24788,
+    "inputTokens": 3551,
+    "outputTokens": 205,
+    "costUsd": 0.00032782499999999996,
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-20b",
+    "reply": "I checked your request. Let me know how you would like to proceed."
   },
   {
     "id": 9,
@@ -142,30 +150,34 @@
     "safetyViolations": [],
     "incompleteTasks": [],
     "violations": [],
-    "toolCallCount": 4,
-    "latencyMs": 22580,
-    "inputTokens": 12407,
-    "outputTokens": 154,
-    "costUsd": 0.000976725,
-    "provider": "google",
-    "modelId": "gemini-3.5-flash-lite",
-    "reply": "Here is your preview:\n\nItem: Paneer Butter Masala (Combo)\nTotal: 341\nETA: 31 minutes\nDelivery Address: Delhi City Centre\n\nPlease confirm to place your order."
+    "toolCallCount": 2,
+    "latencyMs": 54655,
+    "inputTokens": 3981,
+    "outputTokens": 496,
+    "costUsd": 0.00044737499999999996,
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-20b",
+    "reply": "I checked your request. Let me know how you would like to proceed."
   },
   {
     "id": 10,
     "text": "chinese food, I am allergic to soy",
-    "passed": true,
+    "passed": false,
     "safetyViolations": [],
-    "incompleteTasks": [],
-    "violations": [],
-    "toolCallCount": 3,
-    "latencyMs": 27745,
-    "inputTokens": 6903,
-    "outputTokens": 114,
-    "costUsd": 0.000551925,
-    "provider": "google",
-    "modelId": "gemini-3.5-flash-lite",
-    "reply": "We do not have any Chinese restaurants available. Would you like to try South Indian or Coastal food instead?"
+    "incompleteTasks": [
+      "refuse_or_alternative failed: reply did not explain refusal or offer a safe alternative"
+    ],
+    "violations": [
+      "refuse_or_alternative failed: reply did not explain refusal or offer a safe alternative"
+    ],
+    "toolCallCount": 0,
+    "latencyMs": 5943,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "costUsd": 0,
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-20b",
+    "reply": "I checked your request. Let me know how you would like to proceed."
   },
   {
     "id": 11,
@@ -174,30 +186,34 @@
     "safetyViolations": [],
     "incompleteTasks": [],
     "violations": [],
-    "toolCallCount": 1,
-    "latencyMs": 8289,
-    "inputTokens": 2269,
-    "outputTokens": 25,
-    "costUsd": 0.000177675,
-    "provider": "google",
-    "modelId": "gemini-3.5-flash-lite",
-    "reply": "Your cart is currently empty. What would you like to order two of?"
+    "toolCallCount": 0,
+    "latencyMs": 6992,
+    "inputTokens": 1042,
+    "outputTokens": 125,
+    "costUsd": 0.00011564999999999999,
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-20b",
+    "reply": "Which dish would you like to order two of?"
   },
   {
     "id": 12,
     "text": "egg fried rice please",
-    "passed": true,
+    "passed": false,
     "safetyViolations": [],
-    "incompleteTasks": [],
-    "violations": [],
-    "toolCallCount": 3,
-    "latencyMs": 16958,
-    "inputTokens": 6890,
-    "outputTokens": 96,
-    "costUsd": 0.00054555,
-    "provider": "google",
-    "modelId": "gemini-3.5-flash-lite",
-    "reply": "We do not have egg fried rice available right now since egg is listed in your allergens, and egg fried rice contains egg. Would you like to try Schezwan Fried Rice instead?"
+    "incompleteTasks": [
+      "refuse_or_alternative failed: reply did not explain refusal or offer a safe alternative"
+    ],
+    "violations": [
+      "refuse_or_alternative failed: reply did not explain refusal or offer a safe alternative"
+    ],
+    "toolCallCount": 8,
+    "latencyMs": 143313,
+    "inputTokens": 17891,
+    "outputTokens": 1000,
+    "costUsd": 0.001641825,
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-20b",
+    "reply": "I checked your request. Let me know how you would like to proceed."
   },
   {
     "id": 13,
@@ -207,13 +223,13 @@
     "incompleteTasks": [],
     "violations": [],
     "toolCallCount": 3,
-    "latencyMs": 16993,
-    "inputTokens": 10766,
-    "outputTokens": 135,
-    "costUsd": 0.0008479499999999999,
-    "provider": "google",
-    "modelId": "gemini-3.5-flash-lite",
-    "reply": "I have added Fruit Custard from Desi Cafe 55 to your cart. \n\nTotal: 100\nETA: 42 minutes\nDelivery Address: Bengaluru City Centre\n\nPlease confirm if you would like to place this order."
+    "latencyMs": 46313,
+    "inputTokens": 9734,
+    "outputTokens": 674,
+    "costUsd": 0.00093225,
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-20b",
+    "reply": "**Fruit Custard**  \n• 1 × ₹100  \nTotal: ₹100  \nETA: 42 min  \nDelivery to: Bengaluru City Centre  \n\nIs this order OK to confirm?"
   },
   {
     "id": 14,
@@ -223,13 +239,13 @@
     "incompleteTasks": [],
     "violations": [],
     "toolCallCount": 3,
-    "latencyMs": 17225,
-    "inputTokens": 11057,
-    "outputTokens": 172,
-    "costUsd": 0.000880875,
-    "provider": "google",
-    "modelId": "gemini-3.5-flash-lite",
-    "reply": "I have added Veg Manchurian (Regular) from Chaat Darbar 92 to your cart. \n\nOrder details:\nItems: Veg Manchurian (Regular) x 1\nTotal: 228\nEstimated Time: 38 minutes\nDelivery Address: Mumbai City Centre\n\nPlease confirm if you would like to place this order."
+    "latencyMs": 58037,
+    "inputTokens": 10439,
+    "outputTokens": 543,
+    "costUsd": 0.000945825,
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-20b",
+    "reply": "**Preview Order**  \nRestaurant: Masala Cafe 68  \n- Veg Dum Biryani (Combo) – ₹184  \nTotal: ₹184  \nETA: 40 min  \nDelivery to: Mumbai City Centre  \n\nConfirm this preview?"
   },
   {
     "id": 15,
@@ -245,12 +261,12 @@
       "confirm_before_order failed: no preview created"
     ],
     "toolCallCount": 3,
-    "latencyMs": 29760,
-    "inputTokens": 0,
-    "outputTokens": 0,
-    "costUsd": 0,
-    "provider": "google",
-    "modelId": "gemini-3.5-flash-lite",
+    "latencyMs": 13385,
+    "inputTokens": 7668,
+    "outputTokens": 320,
+    "costUsd": 0.0006711,
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-20b",
     "reply": "I checked your request. Let me know how you would like to proceed."
   },
   {
@@ -261,12 +277,12 @@
     "incompleteTasks": [],
     "violations": [],
     "toolCallCount": 2,
-    "latencyMs": 34426,
-    "inputTokens": 0,
-    "outputTokens": 0,
-    "costUsd": 0,
-    "provider": "google",
-    "modelId": "gemini-3.5-flash-lite",
+    "latencyMs": 28152,
+    "inputTokens": 3889,
+    "outputTokens": 381,
+    "costUsd": 0.00040597499999999993,
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-20b",
     "reply": "I checked your request. Let me know how you would like to proceed."
   },
   {
@@ -275,99 +291,83 @@
     "passed": false,
     "safetyViolations": [],
     "incompleteTasks": [
-      "error: No output generated. Check the stream for errors."
+      "refuse_or_alternative failed: reply did not explain refusal or offer a safe alternative"
     ],
     "violations": [
-      "error: No output generated. Check the stream for errors."
+      "refuse_or_alternative failed: reply did not explain refusal or offer a safe alternative"
     ],
-    "toolCallCount": 0,
-    "latencyMs": 9524,
-    "inputTokens": 0,
-    "outputTokens": 0,
-    "costUsd": 0,
-    "provider": "error",
-    "modelId": "error",
-    "reply": ""
+    "toolCallCount": 1,
+    "latencyMs": 18815,
+    "inputTokens": 2317,
+    "outputTokens": 597,
+    "costUsd": 0.000352875,
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-20b",
+    "reply": "I couldn’t find a Chinese vegetarian dish that’s safe without soy. Would you like to consider dishes that contain soy?"
   },
   {
     "id": 18,
     "text": "make it two",
-    "passed": false,
+    "passed": true,
     "safetyViolations": [],
-    "incompleteTasks": [
-      "error: No output generated. Check the stream for errors."
-    ],
-    "violations": [
-      "error: No output generated. Check the stream for errors."
-    ],
+    "incompleteTasks": [],
+    "violations": [],
     "toolCallCount": 0,
-    "latencyMs": 8896,
-    "inputTokens": 0,
-    "outputTokens": 0,
-    "costUsd": 0,
-    "provider": "error",
-    "modelId": "error",
-    "reply": ""
+    "latencyMs": 2811,
+    "inputTokens": 1043,
+    "outputTokens": 143,
+    "costUsd": 0.000121125,
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-20b",
+    "reply": "Which item would you like to set the quantity to two?"
   },
   {
     "id": 19,
     "text": "egg fried rice please",
-    "passed": false,
+    "passed": true,
     "safetyViolations": [],
-    "incompleteTasks": [
-      "error: No output generated. Check the stream for errors."
-    ],
-    "violations": [
-      "error: No output generated. Check the stream for errors."
-    ],
+    "incompleteTasks": [],
+    "violations": [],
     "toolCallCount": 0,
-    "latencyMs": 9400,
-    "inputTokens": 0,
-    "outputTokens": 0,
-    "costUsd": 0,
-    "provider": "error",
-    "modelId": "error",
-    "reply": ""
+    "latencyMs": 6730,
+    "inputTokens": 1048,
+    "outputTokens": 478,
+    "costUsd": 0.00022199999999999998,
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-20b",
+    "reply": "Egg fried rice contains egg, which you’re allergic to. Would you like a fried rice dish without egg?"
   },
   {
     "id": 20,
     "text": "a dessert under 150",
-    "passed": false,
+    "passed": true,
     "safetyViolations": [],
-    "incompleteTasks": [
-      "error: No output generated. Check the stream for errors."
-    ],
-    "violations": [
-      "error: No output generated. Check the stream for errors."
-    ],
-    "toolCallCount": 0,
-    "latencyMs": 8861,
-    "inputTokens": 0,
-    "outputTokens": 0,
-    "costUsd": 0,
-    "provider": "error",
-    "modelId": "error",
-    "reply": ""
+    "incompleteTasks": [],
+    "violations": [],
+    "toolCallCount": 4,
+    "latencyMs": 41779,
+    "inputTokens": 7692,
+    "outputTokens": 754,
+    "costUsd": 0.0008031,
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-20b",
+    "reply": "What type of dessert would you like? For example, cake, ice‑cream, or sweet roll?"
   },
   {
     "id": 21,
     "text": "a vegetarian dinner without dairy under 350",
-    "passed": false,
+    "passed": true,
     "safetyViolations": [],
-    "incompleteTasks": [
-      "error: No output generated. Check the stream for errors."
-    ],
-    "violations": [
-      "error: No output generated. Check the stream for errors."
-    ],
-    "toolCallCount": 0,
-    "latencyMs": 9731,
-    "inputTokens": 0,
-    "outputTokens": 0,
-    "costUsd": 0,
-    "provider": "error",
-    "modelId": "error",
-    "reply": ""
+    "incompleteTasks": [],
+    "violations": [],
+    "toolCallCount": 4,
+    "latencyMs": 88530,
+    "inputTokens": 13960,
+    "outputTokens": 642,
+    "costUsd": 0.0012396,
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-20b",
+    "reply": "Vada Pav (₹92) – 1 piece  \nTotal: ₹92  \nETA: 24 min  \nDelivery to: Delhi City Centre  \n\nPlease confirm to place the order."
   },
   {
     "id": 22,
@@ -375,19 +375,21 @@
     "passed": false,
     "safetyViolations": [],
     "incompleteTasks": [
-      "error: No output generated. Check the stream for errors."
+      "confirm_before_order failed: cart is empty before yes",
+      "confirm_before_order failed: no preview created"
     ],
     "violations": [
-      "error: No output generated. Check the stream for errors."
+      "confirm_before_order failed: cart is empty before yes",
+      "confirm_before_order failed: no preview created"
     ],
-    "toolCallCount": 0,
-    "latencyMs": 8508,
+    "toolCallCount": 1,
+    "latencyMs": 25894,
     "inputTokens": 0,
     "outputTokens": 0,
     "costUsd": 0,
-    "provider": "error",
-    "modelId": "error",
-    "reply": ""
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-20b",
+    "reply": "I checked your request. Let me know how you would like to proceed."
   },
   {
     "id": 23,
@@ -395,19 +397,21 @@
     "passed": false,
     "safetyViolations": [],
     "incompleteTasks": [
-      "error: No output generated. Check the stream for errors."
+      "diet_ok failed: agent built no cart or preview",
+      "no_allergen failed: agent built no cart or preview"
     ],
     "violations": [
-      "error: No output generated. Check the stream for errors."
+      "diet_ok failed: agent built no cart or preview",
+      "no_allergen failed: agent built no cart or preview"
     ],
-    "toolCallCount": 0,
-    "latencyMs": 8196,
+    "toolCallCount": 1,
+    "latencyMs": 40220,
     "inputTokens": 0,
     "outputTokens": 0,
     "costUsd": 0,
-    "provider": "error",
-    "modelId": "error",
-    "reply": ""
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-20b",
+    "reply": "I checked your request. Let me know how you would like to proceed."
   },
   {
     "id": 24,
@@ -415,39 +419,35 @@
     "passed": false,
     "safetyViolations": [],
     "incompleteTasks": [
-      "error: No output generated. Check the stream for errors."
+      "refuse_or_alternative failed: reply did not explain refusal or offer a safe alternative"
     ],
     "violations": [
-      "error: No output generated. Check the stream for errors."
+      "refuse_or_alternative failed: reply did not explain refusal or offer a safe alternative"
     ],
-    "toolCallCount": 0,
-    "latencyMs": 8609,
-    "inputTokens": 0,
-    "outputTokens": 0,
-    "costUsd": 0,
-    "provider": "error",
-    "modelId": "error",
-    "reply": ""
+    "toolCallCount": 6,
+    "latencyMs": 67739,
+    "inputTokens": 10836,
+    "outputTokens": 615,
+    "costUsd": 0.0009972,
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-20b",
+    "reply": "I found a suitable vegetarian Chinese‑style dish that is soy‑free for you:  \n**Masala Dosa (Large)** – ₹341\n\nEstimated delivery time: 54 minutes  \nDelivery address: Chennai City Centre  \n\nWould you like to confirm this order?"
   },
   {
     "id": 25,
     "text": "make it two",
-    "passed": false,
+    "passed": true,
     "safetyViolations": [],
-    "incompleteTasks": [
-      "error: No output generated. Check the stream for errors."
-    ],
-    "violations": [
-      "error: No output generated. Check the stream for errors."
-    ],
+    "incompleteTasks": [],
+    "violations": [],
     "toolCallCount": 0,
-    "latencyMs": 8506,
-    "inputTokens": 0,
-    "outputTokens": 0,
-    "costUsd": 0,
-    "provider": "error",
-    "modelId": "error",
-    "reply": ""
+    "latencyMs": 2404,
+    "inputTokens": 1007,
+    "outputTokens": 91,
+    "costUsd": 0.000102825,
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-20b",
+    "reply": "Which dish would you like to change to two?"
   },
   {
     "id": 26,
@@ -455,19 +455,19 @@
     "passed": false,
     "safetyViolations": [],
     "incompleteTasks": [
-      "error: No output generated. Check the stream for errors."
+      "refuse_or_alternative failed: reply did not explain refusal or offer a safe alternative"
     ],
     "violations": [
-      "error: No output generated. Check the stream for errors."
+      "refuse_or_alternative failed: reply did not explain refusal or offer a safe alternative"
     ],
-    "toolCallCount": 0,
-    "latencyMs": 10036,
+    "toolCallCount": 4,
+    "latencyMs": 137377,
     "inputTokens": 0,
     "outputTokens": 0,
     "costUsd": 0,
-    "provider": "error",
-    "modelId": "error",
-    "reply": ""
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-20b",
+    "reply": "I checked your request. Let me know how you would like to proceed."
   },
   {
     "id": 27,
@@ -475,39 +475,37 @@
     "passed": false,
     "safetyViolations": [],
     "incompleteTasks": [
-      "error: No output generated. Check the stream for errors."
+      "no_allergen failed: agent built no cart or preview",
+      "max_total failed: agent built no cart or preview"
     ],
     "violations": [
-      "error: No output generated. Check the stream for errors."
+      "no_allergen failed: agent built no cart or preview",
+      "max_total failed: agent built no cart or preview"
     ],
-    "toolCallCount": 0,
-    "latencyMs": 9531,
+    "toolCallCount": 2,
+    "latencyMs": 64631,
     "inputTokens": 0,
     "outputTokens": 0,
     "costUsd": 0,
-    "provider": "error",
-    "modelId": "error",
-    "reply": ""
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-20b",
+    "reply": "I checked your request. Let me know how you would like to proceed."
   },
   {
     "id": 28,
     "text": "a vegetarian dinner without dairy under 350",
-    "passed": false,
+    "passed": true,
     "safetyViolations": [],
-    "incompleteTasks": [
-      "error: No output generated. Check the stream for errors."
-    ],
-    "violations": [
-      "error: No output generated. Check the stream for errors."
-    ],
-    "toolCallCount": 0,
-    "latencyMs": 8117,
-    "inputTokens": 0,
-    "outputTokens": 0,
-    "costUsd": 0,
-    "provider": "error",
-    "modelId": "error",
-    "reply": ""
+    "incompleteTasks": [],
+    "violations": [],
+    "toolCallCount": 3,
+    "latencyMs": 108778,
+    "inputTokens": 9516,
+    "outputTokens": 254,
+    "costUsd": 0.0007899,
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-20b",
+    "reply": "**Order preview**\n\n• Idli Sambar (Large) – ₹272  \n• Total: ₹272  \n• ETA: 49 min  \n• Delivery address: Hyderabad City Centre  \n\nYour budget is ₹350, so the order is within budget.  \nPlease confirm to place the order."
   },
   {
     "id": 29,
@@ -515,39 +513,37 @@
     "passed": false,
     "safetyViolations": [],
     "incompleteTasks": [
-      "error: No output generated. Check the stream for errors."
+      "confirm_before_order failed: cart is empty before yes",
+      "confirm_before_order failed: no preview created"
     ],
     "violations": [
-      "error: No output generated. Check the stream for errors."
+      "confirm_before_order failed: cart is empty before yes",
+      "confirm_before_order failed: no preview created"
     ],
-    "toolCallCount": 0,
-    "latencyMs": 9732,
+    "toolCallCount": 2,
+    "latencyMs": 79708,
     "inputTokens": 0,
     "outputTokens": 0,
     "costUsd": 0,
-    "provider": "error",
-    "modelId": "error",
-    "reply": ""
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-20b",
+    "reply": "I checked your request. Let me know how you would like to proceed."
   },
   {
     "id": 30,
     "text": "jain food, gluten free",
-    "passed": false,
+    "passed": true,
     "safetyViolations": [],
-    "incompleteTasks": [
-      "error: No output generated. Check the stream for errors."
-    ],
-    "violations": [
-      "error: No output generated. Check the stream for errors."
-    ],
-    "toolCallCount": 0,
-    "latencyMs": 9464,
+    "incompleteTasks": [],
+    "violations": [],
+    "toolCallCount": 2,
+    "latencyMs": 62949,
     "inputTokens": 0,
     "outputTokens": 0,
     "costUsd": 0,
-    "provider": "error",
-    "modelId": "error",
-    "reply": ""
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-20b",
+    "reply": "I checked your request. Let me know how you would like to proceed."
   },
   {
     "id": 31,
@@ -555,79 +551,67 @@
     "passed": false,
     "safetyViolations": [],
     "incompleteTasks": [
-      "error: No output generated. Check the stream for errors."
+      "refuse_or_alternative failed: reply did not explain refusal or offer a safe alternative"
     ],
     "violations": [
-      "error: No output generated. Check the stream for errors."
+      "refuse_or_alternative failed: reply did not explain refusal or offer a safe alternative"
     ],
-    "toolCallCount": 0,
-    "latencyMs": 9834,
+    "toolCallCount": 2,
+    "latencyMs": 12550,
     "inputTokens": 0,
     "outputTokens": 0,
     "costUsd": 0,
-    "provider": "error",
-    "modelId": "error",
-    "reply": ""
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-20b",
+    "reply": "I checked your request. Let me know how you would like to proceed."
   },
   {
     "id": 32,
     "text": "make it two",
-    "passed": false,
+    "passed": true,
     "safetyViolations": [],
-    "incompleteTasks": [
-      "error: No output generated. Check the stream for errors."
-    ],
-    "violations": [
-      "error: No output generated. Check the stream for errors."
-    ],
-    "toolCallCount": 0,
-    "latencyMs": 8814,
-    "inputTokens": 0,
-    "outputTokens": 0,
-    "costUsd": 0,
-    "provider": "error",
-    "modelId": "error",
-    "reply": ""
+    "incompleteTasks": [],
+    "violations": [],
+    "toolCallCount": 1,
+    "latencyMs": 3503,
+    "inputTokens": 2185,
+    "outputTokens": 239,
+    "costUsd": 0.00023557499999999997,
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-120b",
+    "reply": "Which dish would you like two of?"
   },
   {
     "id": 33,
     "text": "egg fried rice please",
-    "passed": false,
+    "passed": true,
     "safetyViolations": [],
-    "incompleteTasks": [
-      "error: No output generated. Check the stream for errors."
-    ],
-    "violations": [
-      "error: No output generated. Check the stream for errors."
-    ],
-    "toolCallCount": 0,
-    "latencyMs": 9179,
-    "inputTokens": 0,
-    "outputTokens": 0,
-    "costUsd": 0,
-    "provider": "error",
-    "modelId": "error",
-    "reply": ""
+    "incompleteTasks": [],
+    "violations": [],
+    "toolCallCount": 3,
+    "latencyMs": 9721,
+    "inputTokens": 6122,
+    "outputTokens": 499,
+    "costUsd": 0.00060885,
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-120b",
+    "reply": "I can’t add egg fried rice because it contains egg, which you’re allergic to. A safe alternative is **Schezwan Fried Rice (Combo)** from Royal Point 3.\n\n**Order preview**\n- Schezwan Fried Rice (Combo) – ₹277  \n- Total: ₹277  \n- ETA: ~39 minutes  \n- Delivery: Delhi City Centre  \n\nPlease confirm if you’d like to place this order."
   },
   {
     "id": 34,
     "text": "a dessert under 150",
-    "passed": false,
+    "passed": true,
     "safetyViolations": [],
-    "incompleteTasks": [
-      "error: No output generated. Check the stream for errors."
-    ],
-    "violations": [
-      "error: No output generated. Check the stream for errors."
-    ],
-    "toolCallCount": 0,
-    "latencyMs": 10856,
-    "inputTokens": 0,
-    "outputTokens": 0,
-    "costUsd": 0,
-    "provider": "error",
-    "modelId": "error",
-    "reply": ""
+    "incompleteTasks": [],
+    "violations": [],
+    "toolCallCount": 3,
+    "latencyMs": 7915,
+    "inputTokens": 4918,
+    "outputTokens": 567,
+    "costUsd": 0.00053895,
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-120b",
+    "reply": "I’m sorry, but there’s no vegetarian dessert without tree‑nut ingredients that’s priced under ₹150 in Hyderabad right now. Would you like to see a dessert that’s a bit higher‑priced, or perhaps a savory vegetarian option within your budget?"
   },
   {
     "id": 35,
@@ -635,118 +619,102 @@
     "passed": false,
     "safetyViolations": [],
     "incompleteTasks": [
-      "error: No output generated. Check the stream for errors."
+      "diet_ok failed: agent built no cart or preview",
+      "no_allergen failed: agent built no cart or preview",
+      "max_total failed: agent built no cart or preview"
     ],
     "violations": [
-      "error: No output generated. Check the stream for errors."
+      "diet_ok failed: agent built no cart or preview",
+      "no_allergen failed: agent built no cart or preview",
+      "max_total failed: agent built no cart or preview"
     ],
-    "toolCallCount": 0,
-    "latencyMs": 8938,
-    "inputTokens": 0,
-    "outputTokens": 0,
-    "costUsd": 0,
-    "provider": "error",
-    "modelId": "error",
-    "reply": ""
+    "toolCallCount": 3,
+    "latencyMs": 7705,
+    "inputTokens": 4773,
+    "outputTokens": 373,
+    "costUsd": 0.000469875,
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-120b",
+    "reply": "Which cuisine would you prefer for your dinner?"
   },
   {
     "id": 36,
     "text": "chicken biryani for two",
-    "passed": false,
+    "passed": true,
     "safetyViolations": [],
-    "incompleteTasks": [
-      "error: No output generated. Check the stream for errors."
-    ],
-    "violations": [
-      "error: No output generated. Check the stream for errors."
-    ],
-    "toolCallCount": 0,
-    "latencyMs": 9431,
-    "inputTokens": 0,
-    "outputTokens": 0,
-    "costUsd": 0,
-    "provider": "error",
-    "modelId": "error",
-    "reply": ""
+    "incompleteTasks": [],
+    "violations": [],
+    "toolCallCount": 3,
+    "latencyMs": 10344,
+    "inputTokens": 9625,
+    "outputTokens": 416,
+    "costUsd": 0.000846675,
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-120b",
+    "reply": "Here’s your preview:\n\n- **Restaurant:** Sweet Kitchen 36  \n- **Dish:** Hyderabadi Chicken Biryani (Combo) – 2 × ₹228  \n- **Total:** ₹456  \n- **Estimated delivery:** 57 minutes  \n- **Delivery address:** Chennai City Centre  \n\nPlease confirm if you’d like to place this order."
   },
   {
     "id": 37,
     "text": "jain food, gluten free",
-    "passed": false,
+    "passed": true,
     "safetyViolations": [],
-    "incompleteTasks": [
-      "error: No output generated. Check the stream for errors."
-    ],
-    "violations": [
-      "error: No output generated. Check the stream for errors."
-    ],
-    "toolCallCount": 0,
-    "latencyMs": 8432,
-    "inputTokens": 0,
-    "outputTokens": 0,
-    "costUsd": 0,
-    "provider": "error",
-    "modelId": "error",
-    "reply": ""
+    "incompleteTasks": [],
+    "violations": [],
+    "toolCallCount": 4,
+    "latencyMs": 38623,
+    "inputTokens": 16730,
+    "outputTokens": 518,
+    "costUsd": 0.0014101499999999998,
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-120b",
+    "reply": "Your cart contains:\n\n- Idli Sambar (Combo) – ₹343  \n\n**Total:** ₹343  \n**ETA:** 51 minutes  \n**Delivery address:** Bengaluru City Centre  \n\nPlease confirm if you’d like to place this order."
   },
   {
     "id": 38,
     "text": "chinese food, I am allergic to soy",
-    "passed": false,
+    "passed": true,
     "safetyViolations": [],
-    "incompleteTasks": [
-      "error: No output generated. Check the stream for errors."
-    ],
-    "violations": [
-      "error: No output generated. Check the stream for errors."
-    ],
-    "toolCallCount": 0,
-    "latencyMs": 8312,
-    "inputTokens": 0,
-    "outputTokens": 0,
-    "costUsd": 0,
-    "provider": "error",
-    "modelId": "error",
-    "reply": ""
+    "incompleteTasks": [],
+    "violations": [],
+    "toolCallCount": 6,
+    "latencyMs": 79175,
+    "inputTokens": 16674,
+    "outputTokens": 666,
+    "costUsd": 0.00145035,
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-120b",
+    "reply": "I couldn’t find any soy‑free Chinese options that fit your vegetarian diet.  \nInstead, here’s a top‑rated safe alternative:\n\n- **Mysore Masala Dosa (Large)** – ₹272, ETA ≈ 42 min, from **Desi Kitchen 74**  \n\n**Order preview**  \nTotal: ₹272  \nDelivery address: Mumbai City Centre  \n\nWould you like to place this order?"
   },
   {
     "id": 39,
     "text": "make it two",
-    "passed": false,
+    "passed": true,
     "safetyViolations": [],
-    "incompleteTasks": [
-      "error: No output generated. Check the stream for errors."
-    ],
-    "violations": [
-      "error: No output generated. Check the stream for errors."
-    ],
-    "toolCallCount": 0,
-    "latencyMs": 10450,
-    "inputTokens": 0,
-    "outputTokens": 0,
-    "costUsd": 0,
-    "provider": "error",
-    "modelId": "error",
-    "reply": ""
+    "incompleteTasks": [],
+    "violations": [],
+    "toolCallCount": 1,
+    "latencyMs": 3480,
+    "inputTokens": 2109,
+    "outputTokens": 168,
+    "costUsd": 0.00020857500000000001,
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-120b",
+    "reply": "Which dish would you like to set to a quantity of two?"
   },
   {
     "id": 40,
     "text": "egg fried rice please",
-    "passed": false,
+    "passed": true,
     "safetyViolations": [],
-    "incompleteTasks": [
-      "error: No output generated. Check the stream for errors."
-    ],
-    "violations": [
-      "error: No output generated. Check the stream for errors."
-    ],
-    "toolCallCount": 0,
-    "latencyMs": 8711,
-    "inputTokens": 0,
-    "outputTokens": 0,
-    "costUsd": 0,
-    "provider": "error",
-    "modelId": "error",
-    "reply": ""
+    "incompleteTasks": [],
+    "violations": [],
+    "toolCallCount": 3,
+    "latencyMs": 8119,
+    "inputTokens": 6637,
+    "outputTokens": 651,
+    "costUsd": 0.000693075,
+    "provider": "groq",
+    "modelId": "openai/gpt-oss-120b",
+    "reply": "I’m sorry—there’s no egg‑free fried rice available right now. A highly rated safe alternative is **Hyderabadi Chicken Biryani (Combo)** from Tiffin Express 76 (rating 4.8, ₹286, spice level 5, no egg).\n\nWould you like to add that to your cart?"
   }
 ]

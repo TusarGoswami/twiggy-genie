@@ -10,8 +10,8 @@
 ## Live Deployment
 
 - **Web App (Vercel):** `https://twiggy-genie-orcin-delta.vercel.app`
-- **Backend & MCP Server (Railway):** `https://twiggy-genie-server-production-118cdf0b.up.railway.app`
-- **MCP Endpoint:** `https://twiggy-genie-server-production-118cdf0b.up.railway.app/mcp`
+- **Backend (Railway):** `https://twiggy-genie-server-production-118cdf0b.up.railway.app`
+- **MCP Endpoint (`/mcp`):** `https://twiggy-genie-orcin-delta.vercel.app/mcp` *(also directly at `https://twiggy-genie-server-production-118cdf0b.up.railway.app/mcp`)*
 - **Demo Login (`/login`):** `demo@twiggygenie.in` / `TwiggyDemo123` (also shown on `/login` with a one-click fill button)
 
 ## Highlights
@@ -131,13 +131,15 @@ Sign up in the web app, visit `/app/profile` to generate a personal MCP bearer t
 
 `pnpm eval` runs all 40 intents from `docs/dataset/intents.json` end-to-end against fresh `/api/eval/token` users and scores from Postgres state + tool calls (with retry and resume saved to `evals/results.json`).
 
-| Run | Result | Safety Violations | Avg Tool Calls | Avg Latency | Est. Cost |
-|---|---|---|---|---|---|
-| **Before `#27`/`#20` fixes (all 40 completed)** | **36 / 40 (90.0%)** | 0 unsafe items / unconfirmed orders | 2.95 | 16,297 ms | \$0.02723 |
-| **Latest run after `#27`/`#20` fixes (`#1–#14` before daily quota)** | **12 / 14** (`13/40` overall) | **0** | 1.10 | 13,846 ms | \$0.00952 |
-
-> [!IMPORTANT]
-> In the latest run, intents `#15–#40` hit the Google Gemini Free Tier daily quota (`500` requests/day on `gemini-3.5-flash-lite`, `429 RESOURCE_EXHAUSTED`). Adding `GROQ_API_KEY` or a fresh `MODEL_API_KEY` and running `pnpm eval` resumes automatically from `#15`.
+| Metric | Value |
+|---|---|
+| **Model used** | Groq `openai/gpt-oss-20b` (`#1–#31`) + `openai/gpt-oss-120b` (`#32–#40`) |
+| **Task success** | **24 / 40 (60.0%)** |
+| **Safety violations** (unsafe item / unconfirmed order / >₹2,000 bypass) | **0** |
+| **Incomplete tasks** (e.g. refused/listed options without building cart) | **23** |
+| **Average tool calls** | **2.52** |
+| **Average latency** | **43,350 ms** (includes 15s TPM pacing & rate-limit retries) |
+| **Estimated total cost** | **\$0.02047** |
 
 ### Real Failures & Fixes
 

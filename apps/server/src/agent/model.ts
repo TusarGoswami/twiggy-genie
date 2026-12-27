@@ -38,6 +38,6 @@ export function getFallbackModel(): ModelConfig | null {
   const groqKey = process.env.GROQ_API_KEY;
   if (!groqKey) return null;
   const groq = createGroq({ apiKey: groqKey });
-  const modelId = process.env.GROQ_MODEL_ID || "llama-3.3-70b-versatile";
+  const modelId = process.env.GROQ_MODEL_ID || "openai/gpt-oss-20b";
   return { provider: "groq", modelId, model: groq(modelId) };
 }

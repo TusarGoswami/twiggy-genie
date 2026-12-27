@@ -158,6 +158,7 @@ async function main() {
   const inputPricePer1M = Number(process.env.PRICE_INPUT_PER_1M ?? 0.075);
   const outputPricePer1M = Number(process.env.PRICE_OUTPUT_PER_1M ?? 0.3);
   const concurrency = Math.max(1, Number(process.env.EVAL_CONCURRENCY ?? 1));
+  const delayMs = Math.max(0, Number(process.env.EVAL_DELAY_MS ?? 0));
   const pending = intents.filter((i) => !doneIds.has(i.id));
 
   for (const i of intents) {
@@ -370,6 +371,9 @@ async function main() {
         while (cursor < pending.length) {
           const next = pending[cursor++]!;
           await runOne(next);
+          if (delayMs > 0 && cursor < pending.length) {
+            await new Promise((r) => setTimeout(r, delayMs));
+          }
         }
       }),
     );

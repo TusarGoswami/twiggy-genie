@@ -84,31 +84,34 @@ export type CreateApiTokenInput = z.infer<typeof CreateApiTokenSchema>;
 export const RestaurantIdSchema = z.string().regex(/^R\d{3}$/);
 export const DishIdSchema = z.string().regex(/^D\d{4}$/);
 
+const opt = <T extends z.ZodTypeAny>(schema: T) =>
+  schema.nullish().transform((v) => (v === null ? undefined : v));
+
 export const SearchRestaurantsInputSchema = z.object({
-  query: z.string().max(100).optional(),
-  cuisine: z.string().optional(),
-  veg_only: z.boolean().optional(),
-  max_price: z.number().positive().optional(),
-  min_rating: z.number().min(0).max(5).optional(),
-  max_eta_minutes: z.number().positive().optional(),
-  min_spice_level: z.number().int().min(0).max(5).optional(),
-  exclude_allergens: z.array(AllergenSchema).optional(),
-  limit: z.number().int().min(1).max(20).default(5),
+  query: opt(z.string().max(100)),
+  cuisine: opt(z.string()),
+  veg_only: opt(z.boolean()),
+  max_price: opt(z.number().positive()),
+  min_rating: opt(z.number().min(0).max(5)),
+  max_eta_minutes: opt(z.number().positive()),
+  min_spice_level: opt(z.number().int().min(0).max(5)),
+  exclude_allergens: opt(z.array(AllergenSchema)),
+  limit: z.number().int().min(1).max(20).nullish().transform((v) => v ?? 5),
 });
 
 export const AddToCartInputSchema = z.object({
   dish_id: DishIdSchema,
-  quantity: z.number().int().min(0).max(50).default(1),
-  mode: z.enum(["add", "set"]).default("add"),
-  replace_cart: z.boolean().default(false),
-  exclude_allergens: z.array(AllergenSchema).optional(),
+  quantity: z.number().int().min(0).max(50).nullish().transform((v) => v ?? 1),
+  mode: z.enum(["add", "set"]).nullish().transform((v) => v ?? "add"),
+  replace_cart: z.boolean().nullish().transform((v) => v ?? false),
+  exclude_allergens: opt(z.array(AllergenSchema)),
 });
 
 export const PreviewOrderInputSchema = z.object({
-  max_total: z.number().positive().optional(),
+  max_total: opt(z.number().positive()),
 });
 
 export const PlaceOrderInputSchema = z.object({
   confirmation_id: z.string().uuid(),
-  acknowledged_total: z.number().optional(),
+  acknowledged_total: opt(z.number()),
 });
