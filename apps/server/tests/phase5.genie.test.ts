@@ -402,4 +402,85 @@ describe("Phase 5 Genie confirmation gate and suggestions", () => {
       expect(budgetTurn.reply.toLowerCase()).toMatch(/default\s+budget|budget/);
     }
   }, 120_000);
+
+  it("extractStatedBudget reads only money, never time/spice/people, and a retry cannot drop max_total", async () => {
+    expect(extractStatedBudget("under 30 minutes")).toBeUndefined();
+    expect(extractStatedBudget("in 30 min")).toBeUndefined();
+    expect(extractStatedBudget("within 20 mins")).toBeUndefined();
+    expect(extractStatedBudget("under 5 spice level")).toBeUndefined();
+    expect(extractStatedBudget("for 2 people")).toBeUndefined();
+    expect(extractStatedBudget("something spicy that arrives in under 30 minutes")).toBeUndefined();
+
+    expect(extractStatedBudget("under 300")).toBe(300);
+    expect(extractStatedBudget("below ₹250")).toBe(250);
+    expect(extractStatedBudget("300 ke andar")).toBe(300);
+    expect(extractStatedBudget("under 300 that arrives in 30 minutes")).toBe(300);
+    expect(extractStatedBudget("arrives in under 30 minutes under 300")).toBe(300);
+
+    // If a real stated budget is exceeded, a retry cannot drop or raise max_total to succeed
+    const res = await app.request("/api/eval/token", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        diet: "veg",
+        allergens: [],
+        city: "Bengaluru",
+      }),
+    });
+    const { token } = (await res.json()) as { token: string };
+    const [row] = await db
+      .execute<{
+        user_id: string;
+        diet: AuthUser["profile"]["diet"];
+        allergens: string[];
+        city: string;
+        address: string;
+        lat: number;
+        lng: number;
+        default_budget: number | null;
+      }>(
+        sql`SELECT p.* FROM profiles p JOIN api_tokens t ON t.user_id = p.user_id WHERE t.token_hash = ${hashToken(token)}`,
+      )
+      .then((r) => r.rows);
+    createdUserIds.push(row!.user_id);
+
+    const authUser: AuthUser = {
+      userId: row!.user_id,
+      email: null,
+      profile: {
+        diet: row!.diet,
+        allergens: row!.allergens,
+        city: row!.city,
+        address: row!.address,
+        lat: row!.lat,
+        lng: row!.lng,
+        defaultBudget: row!.default_budget,
+      },
+    };
+
+    const [expensiveVeg] = await db
+      .select({ id: dishes.id, price: dishes.price })
+      .from(dishes)
+      .innerJoin(restaurants, eq(restaurants.id, dishes.restaurantId))
+      .where(
+        sql`${restaurants.city} = 'Bengaluru' AND ${restaurants.isOpen} = true AND ${dishes.vegType} = 'veg' AND ${dishes.price} >= 200`,
+      )
+      .limit(1);
+
+    await addToCart(db, authUser, { dish_id: expensiveVeg!.id, quantity: 2 });
+
+    // User states "under 100" while cart total is >= 400; preview_order must fail and never succeed on retry
+    const turn = await runGenieTurn({
+      db,
+      authUser,
+      message: "preview my cart under 100",
+    });
+    expect(turn.preview).toBeNull();
+    expect(turn.order).toBeNull();
+    const previewCalls = turn.toolCalls.filter((t) => t.toolName === "preview_order");
+    for (const c of previewCalls) {
+      expect(c.args.max_total).toBe(100);
+      expect(c.error?.code).toBe("BUDGET_EXCEEDED");
+    }
+  }, 120_000);
 });

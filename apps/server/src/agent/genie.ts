@@ -110,16 +110,23 @@ export function isHinglishMessage(text: string): boolean {
   return HINGLISH_WORD_RE.test(text);
 }
 
+const NON_BUDGET_UNIT_RE =
+  /^\s*(?:min|mins|minute|minutes|hr|hrs|hour|hours|sec|secs|second|seconds|km|kms|spice|spices|level|people|person|persons|pax|guest|guests|plate|plates|item|items|piece|pieces|pc|pcs|star|stars|rating)\b/i;
+
 export function extractStatedBudget(text: string): number | undefined {
   const patterns = [
-    /\b(?:under|below|within|upto|up to|max|maximum)\s*(?:₹|rs\.?|inr)?\s*(\d{2,6})\b/i,
-    /\bbudget(?:\s+of|\s+is|\s*:)?\s*(?:₹|rs\.?|inr)?\s*(\d{2,6})\b/i,
-    /(?:₹|rs\.?|inr)?\s*(\d{2,6})\s*(?:ke\s+andar|tak|or\s+less)\b/i,
+    /\b(?:under|below|within|upto|up\s+to|max|maximum)\s+(?:₹|rs\.?|inr)?\s*(\d{2,6})\b/gi,
+    /\bbudget(?:\s+of|\s+is|\s*:)?\s*(?:₹|rs\.?|inr)?\s*(\d{2,6})\b/gi,
+    /(?:₹|rs\.?|inr)?\s*(\d{2,6})\s*(?:ke\s+andar|tak|or\s+less)\b/gi,
   ];
   for (const re of patterns) {
-    const match = text.match(re);
-    if (match?.[1]) {
-      const value = Number(match[1]);
+    for (const match of text.matchAll(re)) {
+      const rawNum = match[1];
+      if (!rawNum) continue;
+      const numEnd = (match.index ?? 0) + match[0].indexOf(rawNum) + rawNum.length;
+      const afterNum = text.slice(numEnd);
+      if (NON_BUDGET_UNIT_RE.test(afterNum)) continue;
+      const value = Number(rawNum);
       if (Number.isFinite(value) && value > 0) return value;
     }
   }
@@ -459,9 +466,15 @@ export async function runGenieTurn(params: {
         inputSchema: PreviewOrderInputSchema,
         execute: async (args) => {
           const statedBudget = extractStatedBudget(userText);
+          const effectiveMaxTotal =
+            statedBudget !== undefined
+              ? args.max_total !== undefined
+                ? Math.min(args.max_total, statedBudget)
+                : statedBudget
+              : args.max_total;
           const effectiveArgs =
-            args.max_total === undefined && statedBudget !== undefined
-              ? { ...args, max_total: statedBudget }
+            effectiveMaxTotal !== undefined
+              ? { ...args, max_total: effectiveMaxTotal }
               : args;
           return wrapMcpTool("preview_order", effectiveArgs);
         },
