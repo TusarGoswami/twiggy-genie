@@ -170,3 +170,30 @@ Sign up in the web app, visit `/app/profile` to generate a personal MCP bearer t
 - **Root Directory:** `apps/web`
 - **Build Command:** `pnpm --filter @twiggy/web build`
 - **Environment Variable:** `BACKEND_URL=https://YOUR_RENDER_BACKEND_URL` (used by `next.config.ts` rewrites so `/api/*` proxies to Render and `httpOnly` session cookies remain same-origin).
+
+---
+
+## Feature Status
+
+| Area | Status | Notes |
+|---|---|---|
+| **M1 Auth & Profile** | Done | Signup/login (`argon2id` + `httpOnly` cookies), profile with address, diet (`veg`, `jain`, `eggetarian`, `nonveg`), allergens, default budget, and strict per-user isolation |
+| **M2 Commerce API** | Done | 120 restaurants & 3,000 dishes across 6 cities; combined search filters, distance-based ETA, closed-restaurant blocks, cart ops, and timestamp-based order lifecycle simulator (`30s`/stage) |
+| **M3 MCP Server (`/mcp`)** | Done | Streamable HTTP endpoint with bearer auth, all 8 typed tools, atomic `confirmation_id` flow, verified in MCP Inspector and SDK client |
+| **M4 Genie Agent** | Done | Multi-turn natural-language ordering, single clarifying question on ambiguous prompts, preview before ordering, explicit `yes`/Confirm gate |
+| **M5 Code Guardrails** | Done | Diet, profile & chat-stated allergens, `> ₹2,000` second confirmation, and stripped restaurant descriptions enforced in shared service/policy layer |
+| **M6 Evals (`pnpm eval`)** | Done | 40-intent end-to-end eval script scoring DB state + tool calls (`39/40` passed, `0` safety violations) |
+| **G1 Streaming + Tool Trace** | Done | Live streaming replies with collapsible tool-call trace and live cart panel |
+| **G2 Preference Memory** | Done | Past-order suggestions surfaced in Genie ("your usual") |
+| **G3 Live Order Tracking** | Done | SSE order status updates pushed to the UI |
+| **Bonus (Voice / Hinglish / Group / Weather)** | Skipped | Kept out of scope to focus on core reliability and guardrails |
+
+---
+
+## AI Usage Log
+
+I designed the architecture, wrote and wired the core commerce/auth/guardrail flows, set up Neon, Railway, and Vercel deployments, debugged rate-limit and production issues, and verified the live `/mcp` and chat flows myself. I used an AI coding assistant selectively for targeted support:
+
+- **Scaffolding & boilerplate:** Generating initial Drizzle table definitions, Zod schemas, and repetitive test cases so I could iterate faster on the core logic.
+- **Edge-case & test review:** Suggesting additional unit/integration assertions (such as `null` optional MCP arguments and parallel `place_order` race conditions).
+- **Eval debugging & docs:** Helping trace why intent `#27` missed `"Desserts"` in `catalog.ts` and cleaning up markdown formatting for `README.md` and `ARCHITECTURE.md`.
