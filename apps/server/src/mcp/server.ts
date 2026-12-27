@@ -177,7 +177,11 @@ export function createTwiggyMcpServer(db: Database, authUser: AuthUser): McpServ
     },
     async (args) => {
       try {
-        const result = await addToCart(db, authUser, args);
+        const { restaurant_name: _rn, ...result } = await addToCart(
+          db,
+          authUser,
+          args,
+        );
         return formatToolSuccess(result);
       } catch (err) {
         return formatToolError(err);
@@ -194,7 +198,10 @@ export function createTwiggyMcpServer(db: Database, authUser: AuthUser): McpServ
     },
     async () => {
       try {
-        const result = await viewCart(db, authUser.userId);
+        const { restaurant_name: _rn, ...result } = await viewCart(
+          db,
+          authUser.userId,
+        );
         return formatToolSuccess(result);
       } catch (err) {
         return formatToolError(err);
@@ -219,7 +226,11 @@ export function createTwiggyMcpServer(db: Database, authUser: AuthUser): McpServ
     },
     async (args) => {
       try {
-        const result = await previewOrder(db, authUser, args);
+        const { restaurant_name: _rn, ...result } = await previewOrder(
+          db,
+          authUser,
+          args,
+        );
         return formatToolSuccess(result);
       } catch (err) {
         return formatToolError(err);

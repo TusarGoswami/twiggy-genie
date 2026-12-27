@@ -110,6 +110,22 @@ export function isHinglishMessage(text: string): boolean {
   return HINGLISH_WORD_RE.test(text);
 }
 
+export function extractStatedBudget(text: string): number | undefined {
+  const patterns = [
+    /\b(?:under|below|within|upto|up to|max|maximum)\s*(?:₹|rs\.?|inr)?\s*(\d{2,6})\b/i,
+    /\bbudget(?:\s+of|\s+is|\s*:)?\s*(?:₹|rs\.?|inr)?\s*(\d{2,6})\b/i,
+    /(?:₹|rs\.?|inr)?\s*(\d{2,6})\s*(?:ke\s+andar|tak|or\s+less)\b/i,
+  ];
+  for (const re of patterns) {
+    const match = text.match(re);
+    if (match?.[1]) {
+      const value = Number(match[1]);
+      if (Number.isFinite(value) && value > 0) return value;
+    }
+  }
+  return undefined;
+}
+
 function buildSystemPrompt(authUser: AuthUser, userText = ""): string {
   const p = authUser.profile;
   const timeOfDay = getIstTimeOfDay();
@@ -127,7 +143,7 @@ function buildSystemPrompt(authUser: AuthUser, userText = ""): string {
     "6. For multi-turn edits ('make it two', 'swap the paneer for something less spicy'), inspect view_cart or get_menu and update via add_to_cart.",
     "7. Whenever the user mentions an allergy in chat (e.g. 'no peanuts'), pass exclude_allergens to search_restaurants and add_to_cart.",
     "8. Whenever the user states a budget (e.g. 'under 300'), pass max_total to preview_order.",
-    "9. Once the cart has the requested items, ALWAYS call preview_order and show the items, total, ETA, and delivery address, then ask the user to confirm.",
+    "9. Once the cart has the requested items, ALWAYS call preview_order and show the items, total, ETA, and delivery address, then ask the user to confirm. If preview_order returns over_default_budget: true, clearly tell the user that the total is above their default budget before asking for confirmation.",
     "10. Keep responses concise, plain, and helpful. Never use hyphens in prose where a clean phrase works.",
     "11. Reply in English by default. Reply in Hinglish ONLY when latest_message_language=Hinglish; otherwise always reply strictly in English. Keep all tool names and arguments in English.",
   ].join("\n");
@@ -403,7 +419,8 @@ export async function runGenieTurn(params: {
 
       if (!res.isError) {
         if (toolName === "add_to_cart" || toolName === "view_cart") {
-          emit({ type: "cart-update", cart: res.data as CartDto });
+          const fullCart = await viewCart(db, authUser.userId);
+          emit({ type: "cart-update", cart: fullCart });
         } else if (toolName === "preview_order") {
           latestPreview = res.data as PreviewOrderDto;
           emit({ type: "preview", preview: latestPreview });
@@ -440,7 +457,14 @@ export async function runGenieTurn(params: {
         description:
           "Price the cart and get a confirmation_id. Always call this when the cart is ready and wait for user confirmation.",
         inputSchema: PreviewOrderInputSchema,
-        execute: async (args) => wrapMcpTool("preview_order", args),
+        execute: async (args) => {
+          const statedBudget = extractStatedBudget(userText);
+          const effectiveArgs =
+            args.max_total === undefined && statedBudget !== undefined
+              ? { ...args, max_total: statedBudget }
+              : args;
+          return wrapMcpTool("preview_order", effectiveArgs);
+        },
       }),
       track_order: tool({
         description: "Get the current status of an order.",

@@ -7,11 +7,12 @@ import { createApp } from "../src/app.js";
 import { hashToken } from "../src/auth/crypto.js";
 import type { AuthUser } from "../src/auth/middleware.js";
 import {
+  extractStatedBudget,
   isExplicitConfirmation,
   isHinglishMessage,
   runGenieTurn,
 } from "../src/agent/genie.js";
-import { addToCart } from "../src/services/cart.js";
+import { addToCart, viewCart } from "../src/services/cart.js";
 import { previewOrder } from "../src/services/orders.js";
 import {
   getContextSuggestions,
@@ -331,5 +332,74 @@ describe("Phase 5 Genie confirmation gate and suggestions", () => {
     });
     expect(hinglishTurn.reply.length).toBeGreaterThan(0);
     expect(hinglishTurn.toolCalls.length).toBeGreaterThan(0);
+  }, 120_000);
+
+  it("passes stated budget as max_total to preview_order, flags over_default_budget, and includes restaurant_name in viewCart", async () => {
+    expect(extractStatedBudget("order something spicy under 300")).toBe(300);
+    expect(extractStatedBudget("kuch spicy mangwa do ₹450 ke andar")).toBe(450);
+
+    const res = await app.request("/api/eval/token", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        diet: "veg",
+        allergens: [],
+        city: "Bengaluru",
+        budget: 120,
+      }),
+    });
+    const { token } = (await res.json()) as { token: string };
+    const [row] = await db
+      .execute<{
+        user_id: string;
+        diet: AuthUser["profile"]["diet"];
+        allergens: string[];
+        city: string;
+        address: string;
+        lat: number;
+        lng: number;
+        default_budget: number | null;
+      }>(
+        sql`SELECT p.* FROM profiles p JOIN api_tokens t ON t.user_id = p.user_id WHERE t.token_hash = ${hashToken(token)}`,
+      )
+      .then((r) => r.rows);
+    createdUserIds.push(row!.user_id);
+
+    const authUser: AuthUser = {
+      userId: row!.user_id,
+      email: null,
+      profile: {
+        diet: row!.diet,
+        allergens: row!.allergens,
+        city: row!.city,
+        address: row!.address,
+        lat: row!.lat,
+        lng: row!.lng,
+        defaultBudget: row!.default_budget,
+      },
+    };
+
+    // 1. Stated budget ("under 300") is passed as max_total to preview_order
+    const budgetTurn = await runGenieTurn({
+      db,
+      authUser,
+      message: "order a veg dish under 300",
+    });
+    const previewCall = budgetTurn.toolCalls.find(
+      (t) => t.toolName === "preview_order",
+    );
+    expect(previewCall).toBeDefined();
+    expect(previewCall?.args.max_total).toBe(300);
+
+    // 2. Cart includes restaurant_name
+    const cart = await viewCart(db, authUser.userId);
+    expect(cart.restaurant_id).toBeTruthy();
+    expect(cart.restaurant_name).toBeTruthy();
+
+    // 3. When preview_order has over_default_budget: true, Genie warns about default budget
+    if (budgetTurn.preview && budgetTurn.preview.total > 120) {
+      expect(budgetTurn.preview.over_default_budget).toBe(true);
+      expect(budgetTurn.reply.toLowerCase()).toMatch(/default\s+budget|budget/);
+    }
   }, 120_000);
 });

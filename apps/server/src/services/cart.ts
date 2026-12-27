@@ -15,6 +15,7 @@ export type CartItemDto = {
 
 export type CartDto = {
   restaurant_id: string | null;
+  restaurant_name?: string | null;
   items: CartItemDto[];
   total: number;
 };
@@ -61,8 +62,15 @@ export async function viewCart(
     0,
   );
 
+  const [restaurantRow] = await db
+    .select({ name: restaurants.name })
+    .from(restaurants)
+    .where(eq(restaurants.id, cart.restaurantId))
+    .limit(1);
+
   return {
     restaurant_id: cart.restaurantId,
+    restaurant_name: restaurantRow?.name ?? null,
     items,
     total,
   };

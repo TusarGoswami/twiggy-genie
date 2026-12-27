@@ -32,6 +32,7 @@ type MessageItem = {
 
 type CartState = {
   restaurant_id: string | null;
+  restaurant_name?: string | null;
   items: Array<{
     dish_id: string;
     name: string;
@@ -46,6 +47,7 @@ type PreviewState = {
   total: number;
   eta_minutes: number;
   address: string;
+  over_default_budget?: boolean;
   requires_total_acknowledgement: boolean;
 } | null;
 
@@ -371,10 +373,10 @@ export default function GenieAppPage() {
   const cartPanel = (
     <div className="flex h-full flex-col justify-between gap-4">
       <div>
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <h2 className="title-2">Your cart</h2>
-          <span className="caption-3 font-mono text-[var(--text-muted)]">
-            {cart.restaurant_id ?? "Empty"}
+          <span className="caption-3 max-w-[180px] truncate text-[var(--text-muted)]">
+            {cart.restaurant_name ?? cart.restaurant_id ?? "Empty"}
           </span>
         </div>
 
@@ -415,6 +417,11 @@ export default function GenieAppPage() {
         {preview && (
           <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3">
             <p className="caption-3">Ready to place</p>
+            {preview.over_default_budget && (
+              <p role="status" className="caption-4 text-amber-400">
+                Above your default budget
+              </p>
+            )}
             <p className="caption-5 text-[var(--text-secondary)]">
               ETA {preview.eta_minutes} min to {preview.address}
             </p>
@@ -437,22 +444,33 @@ export default function GenieAppPage() {
   );
 
   return (
-    <div className="flex min-h-screen flex-col bg-[var(--bg-page)] text-[var(--text-primary)]">
+    <div className="flex h-dvh flex-col overflow-hidden bg-[var(--bg-page)] text-[var(--text-primary)]">
       <Navbar authenticated={true} />
 
       <main
         id="main-content"
-        className="mx-auto grid w-full max-w-6xl flex-1 gap-6 px-4 py-6 lg:grid-cols-[1fr_340px]"
+        className="mx-auto grid min-h-0 w-full max-w-6xl flex-1 gap-4 px-3 py-3 sm:gap-6 sm:px-4 sm:py-4 lg:grid-cols-[1fr_340px]"
       >
         {/* Chat Column */}
-        <section className="flex min-h-[70vh] flex-col rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+        <section className="flex min-h-0 flex-col rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 sm:p-4">
+          <div className="mb-2 flex items-center justify-between border-b border-[var(--border-subtle)] pb-2 lg:hidden">
+            <span className="title-4 text-[var(--text-secondary)]">Genie Chat</span>
+            <button
+              type="button"
+              onClick={() => setMobileCartOpen(true)}
+              className="button-sm inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-accent)] px-3 py-1.5 text-[var(--text-on-accent)]"
+            >
+              <ShoppingCart size={15} />
+              <span>Cart · ₹{cart.total}</span>
+            </button>
+          </div>
           {loading ? (
             <div className="space-y-3 p-4">
               <div className="h-6 w-48 animate-pulse rounded-lg bg-[var(--bg-muted)]" />
               <div className="h-20 w-full animate-pulse rounded-xl bg-[var(--bg-muted)]" />
             </div>
           ) : (
-            <div className="flex-1 space-y-4 overflow-y-auto pr-1">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
               {messages.length === 0 && (
                 <div className="space-y-4 py-8">
                   <div className="flex items-center gap-2">
@@ -602,41 +620,29 @@ export default function GenieAppPage() {
               onChange={(e) => setInput(e.target.value)}
               placeholder={
                 listening
-                  ? "Listening (English / Hinglish)..."
-                  : "Tell Genie what you want to eat (English or Hinglish)..."
+                  ? "Listening..."
+                  : "Tell Genie what you want to eat..."
               }
               disabled={streaming}
-              className="body-6 flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2"
+              className="body-6 min-w-0 flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2"
             />
             <button
               type="submit"
               disabled={streaming || !input.trim()}
               aria-label="Send message"
-              className="button-sm inline-flex items-center gap-1.5 rounded-xl bg-[var(--bg-accent)] px-3 py-2 text-[var(--text-on-accent)] transition-transform duration-300 ease-genie active:scale-95 disabled:opacity-50"
+              className="button-sm inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[var(--bg-accent)] px-3 py-2 text-[var(--text-on-accent)] transition-transform duration-300 ease-genie active:scale-95 disabled:opacity-50"
             >
               <PaperPlaneRight size={16} />
-              <span>Send</span>
+              <span className="hidden sm:inline">Send</span>
             </button>
           </form>
         </section>
 
         {/* Desktop Cart Panel */}
-        <aside className="hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 lg:block">
+        <aside className="hidden min-h-0 overflow-y-auto rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 lg:block">
           {cartPanel}
         </aside>
       </main>
-
-      {/* Mobile Cart Toggle & Bottom Sheet */}
-      <div className="fixed bottom-4 right-4 z-30 lg:hidden">
-        <button
-          type="button"
-          onClick={() => setMobileCartOpen(true)}
-          className="button-sm inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-accent)] px-3 py-2 text-[var(--text-on-accent)] shadow-lg"
-        >
-          <ShoppingCart size={16} />
-          <span>Cart · ₹{cart.total}</span>
-        </button>
-      </div>
 
       {mobileCartOpen && (
         <div className="fixed inset-0 z-50 flex items-end bg-black/60 lg:hidden">
