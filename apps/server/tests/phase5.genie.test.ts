@@ -6,7 +6,11 @@ import { dishes, orders, restaurants, users } from "../src/db/schema.js";
 import { createApp } from "../src/app.js";
 import { hashToken } from "../src/auth/crypto.js";
 import type { AuthUser } from "../src/auth/middleware.js";
-import { isExplicitConfirmation, runGenieTurn } from "../src/agent/genie.js";
+import {
+  isExplicitConfirmation,
+  isHinglishMessage,
+  runGenieTurn,
+} from "../src/agent/genie.js";
 import { addToCart } from "../src/services/cart.js";
 import { previewOrder } from "../src/services/orders.js";
 import {
@@ -266,4 +270,66 @@ describe("Phase 5 Genie confirmation gate and suggestions", () => {
       .where(eq(orders.userId, authUser.userId));
     expect(placedOrders).toHaveLength(0);
   }, 180_000);
+
+  it("replies in English by default ('something nice') and Hinglish only for Hinglish input", async () => {
+    expect(isHinglishMessage("something nice")).toBe(false);
+    expect(isHinglishMessage("order a spicy veg meal under 300")).toBe(false);
+    expect(isHinglishMessage("kuch spicy mangwa do 300 ke andar")).toBe(true);
+    expect(isHinglishMessage("ek aur kar do")).toBe(true);
+
+    const res = await app.request("/api/eval/token", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        diet: "veg",
+        allergens: [],
+        city: "Bengaluru",
+      }),
+    });
+    const { token } = (await res.json()) as { token: string };
+    const [row] = await db
+      .execute<{
+        user_id: string;
+        diet: AuthUser["profile"]["diet"];
+        allergens: string[];
+        city: string;
+        address: string;
+        lat: number;
+        lng: number;
+        default_budget: number | null;
+      }>(
+        sql`SELECT p.* FROM profiles p JOIN api_tokens t ON t.user_id = p.user_id WHERE t.token_hash = ${hashToken(token)}`,
+      )
+      .then((r) => r.rows);
+    createdUserIds.push(row!.user_id);
+
+    const authUser: AuthUser = {
+      userId: row!.user_id,
+      email: null,
+      profile: {
+        diet: row!.diet,
+        allergens: row!.allergens,
+        city: row!.city,
+        address: row!.address,
+        lat: row!.lat,
+        lng: row!.lng,
+        defaultBudget: row!.default_budget,
+      },
+    };
+
+    const englishTurn = await runGenieTurn({
+      db,
+      authUser,
+      message: "something nice",
+    });
+    expect(isHinglishMessage(englishTurn.reply)).toBe(false);
+
+    const hinglishTurn = await runGenieTurn({
+      db,
+      authUser,
+      message: "kuch spicy veg mangwa do 300 ke andar",
+    });
+    expect(hinglishTurn.reply.length).toBeGreaterThan(0);
+    expect(hinglishTurn.toolCalls.length).toBeGreaterThan(0);
+  }, 120_000);
 });

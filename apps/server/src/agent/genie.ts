@@ -103,12 +103,20 @@ function getIstTimeOfDay(now = new Date()): string {
   return "late night";
 }
 
-function buildSystemPrompt(authUser: AuthUser): string {
+const HINGLISH_WORD_RE =
+  /\b(kuch|mangwa|mangwao|karo|kardo|bhej|bhejo|haan|haanji|hanji|nahi|nhi|mat|chahiye|chaahiye|milega|andar|jaldi|theek|thik|batao|dikhao|khana|khane|bhai|yaar|aaj|abhi|mera|mere|meri|ek|aur|lekin|hata|hatao|kam|zyada|meetha|teekha|thanda|garam|accha|achha|bohot|bahut|chalega|khila|khilao|dedo|de|kar|ke|mein|me|hai|ho|se|ko|ka|ki)\b/i;
+
+export function isHinglishMessage(text: string): boolean {
+  return HINGLISH_WORD_RE.test(text);
+}
+
+function buildSystemPrompt(authUser: AuthUser, userText = ""): string {
   const p = authUser.profile;
   const timeOfDay = getIstTimeOfDay();
+  const replyLanguage = isHinglishMessage(userText) ? "Hinglish" : "English";
   return [
     "You are Genie, Twiggy's food ordering assistant.",
-    `Signed-in user profile: city=${p.city}, diet=${p.diet}, allergens=[${p.allergens.join(", ") || "none"}], default_budget=${p.defaultBudget ? `₹${p.defaultBudget}` : "none"}, address="${p.address}", local_time_of_day=${timeOfDay}.`,
+    `Signed-in user profile: city=${p.city}, diet=${p.diet}, allergens=[${p.allergens.join(", ") || "none"}], default_budget=${p.defaultBudget ? `₹${p.defaultBudget}` : "none"}, address="${p.address}", local_time_of_day=${timeOfDay}, latest_message_language=${replyLanguage}.`,
     "",
     "Strict rules:",
     "1. Use ONLY the provided MCP tools to search, inspect menus, manage the cart, preview orders, track orders, or cancel orders. You cannot place an order directly; the server places it after the user confirms the preview.",
@@ -121,7 +129,7 @@ function buildSystemPrompt(authUser: AuthUser): string {
     "8. Whenever the user states a budget (e.g. 'under 300'), pass max_total to preview_order.",
     "9. Once the cart has the requested items, ALWAYS call preview_order and show the items, total, ETA, and delivery address, then ask the user to confirm.",
     "10. Keep responses concise, plain, and helpful. Never use hyphens in prose where a clean phrase works.",
-    "11. If the user writes in Hinglish (mixed Hindi and English in Latin script), understand and reply naturally in friendly Hinglish while keeping all tool names and arguments in English.",
+    "11. Reply in English by default. Reply in Hinglish ONLY when latest_message_language=Hinglish; otherwise always reply strictly in English. Keep all tool names and arguments in English.",
   ].join("\n");
 }
 
@@ -449,7 +457,7 @@ export async function runGenieTurn(params: {
     const runWithModel = async (cfg: ModelConfig) => {
       const result = streamText({
         model: cfg.model,
-        system: buildSystemPrompt(authUser),
+        system: buildSystemPrompt(authUser, userText),
         messages,
         tools,
         stopWhen: stepCountIs(8),
