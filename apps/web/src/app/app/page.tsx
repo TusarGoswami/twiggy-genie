@@ -3,9 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  Microphone,
+  MicrophoneSlash,
   PaperPlaneRight,
   ShoppingCart,
   Sparkle,
+  SpeakerHigh,
+  SpeakerSlash,
   Wrench,
   X,
 } from "@phosphor-icons/react";
@@ -52,6 +56,24 @@ type UsualItem = {
   price: number;
 };
 
+type ContextSuggestionState = {
+  timeOfDay: string;
+  weatherLabel: string | null;
+  temperatureC: number | null;
+  prompts: Array<{ label: string; prompt: string }>;
+} | null;
+
+type SpeechRecognitionInstance = {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+};
+
 export default function GenieAppPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
@@ -68,11 +90,32 @@ export default function GenieAppPage() {
   const [confirming, setConfirming] = useState(false);
   const [awaitingSecondConfirm, setAwaitingSecondConfirm] = useState(false);
   const [usuals, setUsuals] = useState<UsualItem[]>([]);
+  const [contextSuggestions, setContextSuggestions] =
+    useState<ContextSuggestionState>(null);
+  const [listening, setListening] = useState(false);
+  const [voiceReplies, setVoiceReplies] = useState(false);
+  const [speechSupported, setSpeechSupported] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mobileCartOpen, setMobileCartOpen] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
+  const voiceRepliesRef = useRef(false);
 
   useEffect(() => {
+    voiceRepliesRef.current = voiceReplies;
+    if (!voiceReplies && typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+  }, [voiceReplies]);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const w = window as unknown as {
+        SpeechRecognition?: unknown;
+        webkitSpeechRecognition?: unknown;
+      };
+      setSpeechSupported(Boolean(w.SpeechRecognition || w.webkitSpeechRecognition));
+    }
     (async () => {
       try {
         const meRes = await fetch("/api/auth/me");
@@ -80,14 +123,18 @@ export default function GenieAppPage() {
           router.push("/login");
           return;
         }
-        const [cartRes, usualRes] = await Promise.all([
+        const [cartRes, usualRes, ctxRes] = await Promise.all([
           fetch("/api/cart"),
           fetch("/api/suggestions/usual"),
+          fetch("/api/suggestions/context"),
         ]);
         if (cartRes.ok) setCart(await cartRes.json());
         if (usualRes.ok) {
           const u = await usualRes.json();
           setUsuals(u.suggestions ?? []);
+        }
+        if (ctxRes.ok) {
+          setContextSuggestions(await ctxRes.json());
         }
       } catch {
         setError("Failed to load workspace.");
@@ -96,6 +143,55 @@ export default function GenieAppPage() {
       }
     })();
   }, [router]);
+
+  const speakReply = (text: string) => {
+    if (
+      !voiceRepliesRef.current ||
+      typeof window === "undefined" ||
+      !("speechSynthesis" in window) ||
+      !text.trim()
+    ) {
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = "en-IN";
+    window.speechSynthesis.speak(utter);
+  };
+
+  const toggleListening = () => {
+    if (typeof window === "undefined") return;
+    if (listening && recognitionRef.current) {
+      recognitionRef.current.stop();
+      setListening(false);
+      return;
+    }
+    const w = window as unknown as {
+      SpeechRecognition?: new () => SpeechRecognitionInstance;
+      webkitSpeechRecognition?: new () => SpeechRecognitionInstance;
+    };
+    const Rec = w.SpeechRecognition ?? w.webkitSpeechRecognition;
+    if (!Rec) {
+      setError("Voice input is not supported in this browser.");
+      return;
+    }
+    const rec = new Rec();
+    rec.lang = "en-IN";
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.onresult = (ev) => {
+      let transcript = "";
+      for (let i = 0; i < ev.results.length; i++) {
+        transcript += ev.results[i]?.[0]?.transcript ?? "";
+      }
+      setInput(transcript.trim());
+    };
+    rec.onerror = () => setListening(false);
+    rec.onend = () => setListening(false);
+    recognitionRef.current = rec;
+    setListening(true);
+    rec.start();
+  };
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -131,6 +227,7 @@ export default function GenieAppPage() {
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
+      let assistantFullText = "";
 
       while (true) {
         const { done, value } = await reader.read();
@@ -150,6 +247,7 @@ export default function GenieAppPage() {
           if (payload.type === "session") {
             setSessionId(payload.sessionId);
           } else if (payload.type === "text-delta") {
+            assistantFullText += payload.delta;
             setMessages((prev) =>
               prev.map((m) =>
                 m.id === assistantMsgId
@@ -202,6 +300,8 @@ export default function GenieAppPage() {
           } else if (payload.type === "order-placed") {
             setPreview(null);
             setAwaitingSecondConfirm(false);
+          } else if (payload.type === "done") {
+            speakReply(assistantFullText);
           } else if (payload.type === "error") {
             setError(payload.message);
           }
@@ -363,6 +463,27 @@ export default function GenieAppPage() {
                     Try: &ldquo;Order something spicy under ₹300 that arrives
                     in 30 minutes, no peanuts.&rdquo;
                   </p>
+                  {contextSuggestions && contextSuggestions.prompts.length > 0 && (
+                    <div className="pt-1">
+                      <p className="caption-3 text-[var(--text-muted)]">
+                        {contextSuggestions.weatherLabel
+                          ? `${contextSuggestions.weatherLabel}${contextSuggestions.temperatureC !== null ? ` · ${contextSuggestions.temperatureC}°C` : ""} suggestions`
+                          : "Suggested right now"}
+                      </p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {contextSuggestions.prompts.map((item) => (
+                          <button
+                            key={item.label}
+                            type="button"
+                            onClick={() => sendMessage(item.prompt)}
+                            className="button-sm rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-1.5 text-left transition-colors hover:border-[var(--border-strong)]"
+                          >
+                            {item.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                   {usuals.length > 0 && (
                     <div className="pt-2">
                       <p className="caption-3 text-[var(--text-muted)]">
@@ -446,11 +567,44 @@ export default function GenieAppPage() {
             }}
             className="mt-4 flex items-center gap-2 border-t border-[var(--border-subtle)] pt-3"
           >
+            {speechSupported && (
+              <button
+                type="button"
+                onClick={toggleListening}
+                disabled={streaming}
+                aria-label={listening ? "Stop voice input" : "Start voice input"}
+                title={listening ? "Stop listening" : "Speak your order"}
+                className={`rounded-xl border border-[var(--border-subtle)] p-2 transition-colors ${
+                  listening
+                    ? "bg-red-500/15 text-red-400"
+                    : "bg-[var(--bg-page)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                {listening ? <MicrophoneSlash size={18} /> : <Microphone size={18} />}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setVoiceReplies((v) => !v)}
+              aria-label={voiceReplies ? "Mute voice replies" : "Speak Genie replies"}
+              title={voiceReplies ? "Voice replies on" : "Voice replies off"}
+              className={`rounded-xl border border-[var(--border-subtle)] p-2 transition-colors ${
+                voiceReplies
+                  ? "bg-[var(--bg-accent)]/15 text-[var(--text-primary)]"
+                  : "bg-[var(--bg-page)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              {voiceReplies ? <SpeakerHigh size={18} /> : <SpeakerSlash size={18} />}
+            </button>
             <input
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Tell Genie what you want to eat..."
+              placeholder={
+                listening
+                  ? "Listening (English / Hinglish)..."
+                  : "Tell Genie what you want to eat (English or Hinglish)..."
+              }
               disabled={streaming}
               className="body-6 flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2"
             />

@@ -186,7 +186,7 @@ Sign up in the web app, visit `/app/profile` to generate a personal MCP bearer t
 | **G1 Streaming + Tool Trace** | Done | Live streaming replies with collapsible tool-call trace and live cart panel |
 | **G2 Preference Memory** | Done | Past-order suggestions surfaced in Genie ("your usual") |
 | **G3 Live Order Tracking** | Done | SSE order status updates pushed to the UI |
-| **Bonus (Voice / Hinglish / Group / Weather)** | Skipped | Kept out of scope to focus on core reliability and guardrails |
+| **Bonus (Voice / Hinglish / Time & Weather)** | Done | Browser Web Speech API mic input & spoken replies (`en-IN`), Hinglish prompts & confirmations (`haan`, `kar do`, `theek hai`), and time-of-day + Open-Meteo weather suggestion chips |
 
 ---
 

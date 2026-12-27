@@ -9,7 +9,10 @@ import type { AuthUser } from "../src/auth/middleware.js";
 import { isExplicitConfirmation, runGenieTurn } from "../src/agent/genie.js";
 import { addToCart } from "../src/services/cart.js";
 import { previewOrder } from "../src/services/orders.js";
-import { getUsualSuggestions } from "../src/services/suggestions.js";
+import {
+  getContextSuggestions,
+  getUsualSuggestions,
+} from "../src/services/suggestions.js";
 
 describe("Phase 5 Genie confirmation gate and suggestions", () => {
   let db: Database;
@@ -144,5 +147,31 @@ describe("Phase 5 Genie confirmation gate and suggestions", () => {
         strictSuggestions.some((u) => u.dish_id === expensiveDish!.id),
       ).toBe(false);
     }
+  });
+
+  it("supports Hinglish confirmations and time/weather context suggestions", async () => {
+    expect(isExplicitConfirmation("haan")).toBe(true);
+    expect(isExplicitConfirmation("Haanji!")).toBe(true);
+    expect(isExplicitConfirmation("kar do")).toBe(true);
+    expect(isExplicitConfirmation("theek hai")).toBe(true);
+    expect(isExplicitConfirmation("order masala dosa")).toBe(false);
+
+    const ctx = await getContextSuggestions({
+      userId: "u-ctx",
+      email: null,
+      profile: {
+        diet: "veg",
+        allergens: [],
+        city: "Bengaluru",
+        address: "Indiranagar",
+        lat: 12.9716,
+        lng: 77.5946,
+        defaultBudget: 500,
+      },
+    });
+    expect(["morning", "afternoon", "evening", "late_night"]).toContain(
+      ctx.timeOfDay,
+    );
+    expect(ctx.prompts.length).toBeGreaterThanOrEqual(2);
   });
 });

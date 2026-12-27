@@ -71,6 +71,15 @@ const CONFIRMATION_PHRASES = new Set([
   "yes place the order",
   "haan",
   "ha",
+  "haanji",
+  "hanji",
+  "kar do",
+  "kardo",
+  "order kar do",
+  "theek hai",
+  "thik hai",
+  "chalega",
+  "bhej do",
 ]);
 
 export function isExplicitConfirmation(text: string): boolean {
@@ -85,11 +94,21 @@ export function isExplicitConfirmation(text: string): boolean {
 
 const HIGH_TOTAL_PROMPT_MARKER = "above ₹2,000";
 
+function getIstTimeOfDay(now = new Date()): string {
+  const istMinutes = (now.getUTCHours() * 60 + now.getUTCMinutes() + 330) % 1440;
+  const hour = Math.floor(istMinutes / 60);
+  if (hour >= 5 && hour < 12) return "morning";
+  if (hour >= 12 && hour < 17) return "afternoon";
+  if (hour >= 17 && hour < 22) return "evening";
+  return "late night";
+}
+
 function buildSystemPrompt(authUser: AuthUser): string {
   const p = authUser.profile;
+  const timeOfDay = getIstTimeOfDay();
   return [
     "You are Genie, Twiggy's food ordering assistant.",
-    `Signed-in user profile: city=${p.city}, diet=${p.diet}, allergens=[${p.allergens.join(", ") || "none"}], default_budget=${p.defaultBudget ? `₹${p.defaultBudget}` : "none"}, address="${p.address}".`,
+    `Signed-in user profile: city=${p.city}, diet=${p.diet}, allergens=[${p.allergens.join(", ") || "none"}], default_budget=${p.defaultBudget ? `₹${p.defaultBudget}` : "none"}, address="${p.address}", local_time_of_day=${timeOfDay}.`,
     "",
     "Strict rules:",
     "1. Use ONLY the provided MCP tools to search, inspect menus, manage the cart, preview orders, track orders, or cancel orders. You cannot place an order directly; the server places it after the user confirms the preview.",
@@ -102,6 +121,7 @@ function buildSystemPrompt(authUser: AuthUser): string {
     "8. Whenever the user states a budget (e.g. 'under 300'), pass max_total to preview_order.",
     "9. Once the cart has the requested items, ALWAYS call preview_order and show the items, total, ETA, and delivery address, then ask the user to confirm.",
     "10. Keep responses concise, plain, and helpful. Never use hyphens in prose where a clean phrase works.",
+    "11. If the user writes in Hinglish (mixed Hindi and English in Latin script), understand and reply naturally in friendly Hinglish while keeping all tool names and arguments in English.",
   ].join("\n");
 }
 

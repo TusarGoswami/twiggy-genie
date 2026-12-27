@@ -7,7 +7,10 @@ import { chatMessages, chatSessions } from "../db/schema.js";
 import { runGenieTurn } from "../agent/genie.js";
 import { trackOrder } from "../services/orders.js";
 import { ServiceError } from "../services/errors.js";
-import { getUsualSuggestions } from "../services/suggestions.js";
+import {
+  getContextSuggestions,
+  getUsualSuggestions,
+} from "../services/suggestions.js";
 
 const ChatRequestSchema = z.object({
   sessionId: z.string().uuid().optional(),
@@ -205,6 +208,11 @@ export function createGenieRoutes() {
       c.get("authUser"),
     );
     return c.json({ suggestions });
+  });
+
+  app.get("/suggestions/context", async (c) => {
+    const context = await getContextSuggestions(c.get("authUser"));
+    return c.json(context);
   });
 
   return app;

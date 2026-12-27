@@ -9,7 +9,8 @@ export function createPool(connectionString: string): Pool {
     connectionString,
     max: 10,
     idleTimeoutMillis: 10_000,
-    connectionTimeoutMillis: 15_000,
+    connectionTimeoutMillis: 60_000,
+    keepAlive: true,
   });
   pool.on("error", (err) => {
     console.error("Postgres pool error:", err.message);
