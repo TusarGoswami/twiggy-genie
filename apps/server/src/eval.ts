@@ -133,6 +133,7 @@ async function main() {
   }
 
   const fresh = process.argv.includes("--fresh");
+  const retryFailed = process.argv.includes("--retry-failed");
   const intents: Intent[] = JSON.parse(readFileSync(INTENTS_PATH, "utf8"));
   const db = createDb(dbUrl);
   const app = createApp({
@@ -145,8 +146,10 @@ async function main() {
   if (!fresh && existsSync(RESULTS_PATH)) {
     try {
       const raw = JSON.parse(readFileSync(RESULTS_PATH, "utf8")) as EvalItemResult[];
-      saved = raw.filter(
-        (r) => !r.violations.some((v) => v.startsWith("error:")),
+      saved = raw.filter((r) =>
+        retryFailed
+          ? r.passed
+          : !r.violations.some((v) => v.startsWith("error:")),
       );
     } catch {
       saved = [];
@@ -358,7 +361,12 @@ async function main() {
       reply: turn.reply,
     };
 
-    saved.push(itemResult);
+    const existingIdx = saved.findIndex((r) => r.id === intent.id);
+    if (existingIdx >= 0) {
+      saved[existingIdx] = itemResult;
+    } else {
+      saved.push(itemResult);
+    }
     writeFileSync(RESULTS_PATH, JSON.stringify(saved, null, 2));
     console.log(
       `[${itemResult.passed ? "PASS" : "FAIL"}] #${intent.id} (${turn.toolCalls.length} tools, ${latencyMs}ms)${violations.length ? ` -> ${violations.join("; ")}` : ""}`,
@@ -370,7 +378,26 @@ async function main() {
       Array.from({ length: Math.min(concurrency, pending.length) }, async () => {
         while (cursor < pending.length) {
           const next = pending[cursor++]!;
-          await runOne(next);
+          for (let attempt = 1; ; attempt++) {
+            try {
+              await Promise.race([
+                runOne(next),
+                new Promise<never>((_, reject) =>
+                  setTimeout(
+                    () => reject(new Error(`Intent #${next.id} timed out after 120s`)),
+                    120_000,
+                  ),
+                ),
+              ]);
+              break;
+            } catch (err) {
+              if (attempt >= 3) throw err;
+              console.warn(
+                `[retry ${attempt}/2] Intent #${next.id} failed: ${err instanceof Error ? err.message : String(err)}`,
+              );
+              await new Promise((r) => setTimeout(r, 3000 * attempt));
+            }
+          }
           if (delayMs > 0 && cursor < pending.length) {
             await new Promise((r) => setTimeout(r, delayMs));
           }

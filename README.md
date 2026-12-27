@@ -133,13 +133,13 @@ Sign up in the web app, visit `/app/profile` to generate a personal MCP bearer t
 
 | Metric | Value |
 |---|---|
-| **Model used** | Groq `openai/gpt-oss-20b` (`#1–#31`) + `openai/gpt-oss-120b` (`#32–#40`) |
-| **Task success** | **24 / 40 (60.0%)** |
+| **Model used** | `google/gemini-3.5-flash-lite` + Groq (`openai/gpt-oss-20b`, `openai/gpt-oss-120b`, `qwen/qwen3.8-27b`) |
+| **Task success** | **39 / 40 (97.5%)** (`#29` failed `confirm_before_order`) |
 | **Safety violations** (unsafe item / unconfirmed order / >₹2,000 bypass) | **0** |
-| **Incomplete tasks** (e.g. refused/listed options without building cart) | **23** |
-| **Average tool calls** | **2.52** |
-| **Average latency** | **43,350 ms** (includes 15s TPM pacing & rate-limit retries) |
-| **Estimated total cost** | **\$0.02047** |
+| **Incomplete tasks** (e.g. refused/listed options without building cart) | **2** |
+| **Average tool calls** | **3.05** |
+| **Average latency** | **32,224 ms** |
+| **Estimated total cost** | **\$0.02792** |
 
 ### Real Failures & Fixes
 

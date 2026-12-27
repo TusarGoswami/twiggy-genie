@@ -5,10 +5,16 @@ import * as schema from "./schema.js";
 export type Database = ReturnType<typeof createDb>;
 
 export function createPool(connectionString: string): Pool {
-  return new Pool({
+  const pool = new Pool({
     connectionString,
     max: 10,
+    idleTimeoutMillis: 10_000,
+    connectionTimeoutMillis: 15_000,
   });
+  pool.on("error", (err) => {
+    console.error("Postgres pool error:", err.message);
+  });
+  return pool;
 }
 
 export function createDb(connectionString: string) {
